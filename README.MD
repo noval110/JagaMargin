@@ -10,8 +10,8 @@ JagaMargin membantu seller kecil di marketplace supaya tidak jualan rugi saat bi
 **Tim**
 
 - Noval ([@noval110](https://github.com/noval110)): AI
-- Rafli: Frontend
-- Zhafif: Backend dan Database
+- Rafli: Frontend dan Backend
+- Zhafif: Database
 
 ## Fitur utama
 
