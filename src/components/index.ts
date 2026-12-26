@@ -11,6 +11,6 @@ export { LegendaBatang } from "./LegendaBatang";
 export { Logo } from "./Logo";
 export { Select } from "./Select";
 export { TextArea } from "./TextArea";
-export { Tombol, type VarianTombol } from "./Tombol";
+export { Tombol, kelasTombol, type VarianTombol } from "./Tombol";
 export { TombolLink } from "./TombolLink";
 export { Wadah } from "./Wadah";

@@ -24,6 +24,8 @@ export function FormMasuk() {
             type="email"
             autoComplete="email"
             placeholder="nama@toko.com"
+            defaultValue={state.email}
+            key={state.email}
             salah={!!errEmail}
           />
         </Field>
