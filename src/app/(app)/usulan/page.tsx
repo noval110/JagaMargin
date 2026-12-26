@@ -36,21 +36,19 @@ export default async function HalamanUsulan() {
         <JudulHalaman
           judul={judul}
           subjudul="Harga di toko tidak berubah sebelum kamu menyetujuinya. Angka harga baru boleh kamu ganti."
+          aksi={<Progres diputuskan={data.jumlahDiputuskan} total={data.total} />}
         />
         <div className="mb-6">
           <LegendaBatang />
         </div>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <section aria-label="Daftar usulan" className="flex flex-col gap-4">
             {data.kartu.map((k) => (
               <KartuPutusan key={k.usulan.id} kartu={k} />
             ))}
-            <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-redup" aria-live="polite">
-                {data.jumlahDiputuskan} dari {data.total} usulan sudah diputuskan
-              </p>
-              <TombolLink href="/toko" varian="sekunder">
+            <div className="mt-2 flex sm:justify-end">
+              <TombolLink href="/toko" varian="sekunder" className="w-full sm:w-auto">
                 Lihat hasilnya di toko
               </TombolLink>
             </div>
@@ -60,5 +58,19 @@ export default async function HalamanUsulan() {
         </div>
       </div>
     </Wadah>
+  );
+}
+
+function Progres({ diputuskan, total }: { diputuskan: number; total: number }) {
+  const persen = total > 0 ? (diputuskan / total) * 100 : 0;
+  return (
+    <div className="flex w-full flex-col gap-2 sm:w-[300px]">
+      <p className="text-sm font-semibold text-hitam" aria-live="polite">
+        {diputuskan} dari {total} usulan sudah diputuskan
+      </p>
+      <div className="h-2 overflow-hidden rounded-full bg-garis" aria-hidden="true">
+        <div className="h-full bg-hitam transition-[width]" style={{ width: `${persen}%` }} />
+      </div>
+    </div>
   );
 }

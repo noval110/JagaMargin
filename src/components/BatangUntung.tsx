@@ -6,6 +6,8 @@ interface BatangUntungProps {
   biayaProses: Rupiah;
   untung: Rupiah;
   nama?: string;
+  /** Teks kiri label kalau berbeda dari nama (nama tetap dipakai untuk teks alternatif). */
+  teksLabel?: string;
   label?: boolean;
   tinggi?: "normal" | "tebal";
 }
@@ -18,6 +20,7 @@ export function BatangUntung({
   biayaProses,
   untung,
   nama,
+  teksLabel,
   label = true,
   tinggi = "normal",
 }: BatangUntungProps) {
@@ -54,8 +57,8 @@ export function BatangUntung({
   return (
     <div className="w-full">
       {label && (
-        <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm" aria-hidden="true">
-          <span className="truncate text-hitam">{nama}</span>
+        <div className="mb-2 flex items-baseline justify-between gap-3 text-sm" aria-hidden="true">
+          <span className="truncate text-reduptua">{teksLabel ?? nama}</span>
           <span className={`shrink-0 font-semibold ${rugi ? "text-merah" : "text-biru"}`}>
             {formatUntung(untung)}
           </span>

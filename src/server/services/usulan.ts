@@ -32,6 +32,8 @@ export interface KartuUsulan {
   tarifBaru: TarifHitung | null;
   /** Batang untuk usulan.hargaBaru dan usulan.isiPaketBaru dengan tarif baru. */
   batangBaru: Batang | null;
+  /** Batang untuk usulan.hargaLama dan usulan.isiPaketLama dengan tarif baru (kalau harga tidak diubah). */
+  batangLama: Batang | null;
   /** Untung per pesanan dengan harga baru. 0 untuk "berhenti_jual" (produk tidak dijual lagi). */
   untungBaru: number | null;
   /** false untuk "kembalikan" (harga final usulan.hargaBaru) dan "berhenti_jual" (harga final = harga produk sekarang). */
@@ -156,12 +158,16 @@ export async function getUsulan(tokoId: number): Promise<DataUsulan> {
     const b = tarifBaru
       ? batang({ harga: usulan.hargaBaru, modal: produk.modal, isiPaket: usulan.isiPaketBaru }, tarifBaru)
       : null;
+    const lama = tarifBaru
+      ? batang({ harga: usulan.hargaLama, modal: produk.modal, isiPaket: usulan.isiPaketLama }, tarifBaru)
+      : null;
     const setuju = setujuTerakhir.get(usulan.id);
     kartu.push({
       usulan,
       produk,
       tarifBaru,
       batangBaru: b,
+      batangLama: lama,
       untungBaru: usulan.jenisOpsi === "berhenti_jual" ? 0 : (b?.untung ?? null),
       hargaBisaDiubah: usulan.jenisOpsi !== "kembalikan" && usulan.jenisOpsi !== "berhenti_jual",
       keputusan:
@@ -191,6 +197,11 @@ export async function getUsulan(tokoId: number): Promise<DataUsulan> {
     jumlahDiputuskan: kartu.length - jumlahMenunggu,
     total: kartu.length,
   };
+}
+
+/** Badge menu Usulan; dihitung sama persis dengan judul halaman Usulan. */
+export async function getJumlahMenunggu(tokoId: number): Promise<number> {
+  return (await getUsulan(tokoId)).jumlahMenunggu;
 }
 
 const skemaHarga = z

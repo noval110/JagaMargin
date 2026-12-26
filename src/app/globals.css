@@ -3,24 +3,30 @@
 @theme {
   --color-kuning: #ffd21f;
   --color-abu: #a9afba;
-  --color-biru: #1f4fd0;
-  --color-merah: #c8320f;
+  --color-biru: #1f4fd8;
+  --color-merah: #b42318;
   --color-hitam: #17191f;
-  --color-latar: #f3f4f6;
-  --color-garis: #e2e4e8;
-  --color-redup: #5b6170;
+  --color-latar: #f4f3ee;
+  --color-garis: #e4e2da;
+  --color-redup: #5e5b52;
+  /* Teks sekunder yang lebih panjang (alasan, subjudul). */
+  --color-reduptua: #4a473f;
+  /* Teks di latar hitam (menu tidak aktif, nama fungsi AI). */
+  --color-pucat: #d6d3c8;
+  /* Kaki kartu (baris aksi). */
+  --color-latarkaki: #faf9f5;
   --color-merahmuda: #fbe5df;
   --color-birumuda: #e6ecfb;
   --color-merahtua: #7a1f0a;
   --color-birutua: #1a2f6b;
   --color-oranye: #ff8a5b;
   /* Kotak latar ikon produk (spec 3.3). */
-  --color-abumuda: #e8eaee;
+  --color-abumuda: #eceae3;
   /* Border input; lebih gelap dari --color-garis supaya batas field terlihat. */
   --color-batas: #9ca3af;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
 }
 
 /* Variabel font diisi next/font di layout.tsx, jadi harus inline. */
@@ -37,6 +43,7 @@
 
   body {
     background-color: #ffffff;
+    font-variant-numeric: tabular-nums;
     color: var(--color-hitam);
     font-family: var(--font-sans);
   }
@@ -54,6 +61,6 @@
 
 /* Rugi digambar bergaris miring supaya terbaca tanpa warna. */
 @utility pola-rugi {
-  background-color: #c8320f;
-  background-image: repeating-linear-gradient(45deg, #c8320f 0 6px, #9e2509 6px 12px);
+  background-color: #b42318;
+  background-image: repeating-linear-gradient(45deg, #b42318 0 5px, #d9473b 5px 10px);
 }

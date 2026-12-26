@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { aksiCobaLagi } from "@/app/_aksi/pengumuman";
 import { BatangUntung, JudulHalaman, KotakPesan, LegendaBatang, Tombol, TombolLink } from "@/components";
@@ -46,6 +47,13 @@ export function LayarHitung({ awal }: { awal: DetailAnalisis }) {
 
   const analisisId = data.analisis.id;
   const berjalan = data.analisis.status === "berjalan";
+  const router = useRouter();
+  const statusAnalisis = data.analisis.status;
+
+  // Badge jumlah usulan di header ada di layout, yang tidak dimuat ulang oleh polling.
+  useEffect(() => {
+    if (statusAnalisis === "selesai") router.refresh();
+  }, [statusAnalisis, router]);
 
   useEffect(() => {
     if (!berjalan) return;

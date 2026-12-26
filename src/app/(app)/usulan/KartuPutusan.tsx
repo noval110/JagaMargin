@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { aksiSetujui, aksiTolak, aksiUbahPilihan } from "@/app/_aksi/usulan";
-import { BatangUntung, IkonProduk, Input, Kartu, Tombol } from "@/components";
+import { BatangUntung, IkonProduk, Input, Tombol } from "@/components";
 import { formatAngka, formatRupiah, formatUntung, parseRupiah } from "@/domain/format";
 import { hitungUntung } from "@/domain/uang";
 import type { KartuUsulan } from "@/server/services/usulan";
@@ -28,7 +28,7 @@ function rapikan(teks: string): string {
 }
 
 export function KartuPutusan({ kartu }: { kartu: KartuUsulan }) {
-  const { usulan, produk, tarifBaru, keputusan, hargaBisaDiubah } = kartu;
+  const { usulan, produk, tarifBaru, keputusan, hargaBisaDiubah, batangLama } = kartu;
   const idInput = useId();
   const idPesan = `${idInput}-error`;
   const idPeringatan = `${idInput}-peringatan`;
@@ -74,63 +74,105 @@ export function KartuPutusan({ kartu }: { kartu: KartuUsulan }) {
   }
 
   const describedBy = [pesanKolom ? idPesan : null, rugi ? idPeringatan : null].filter(Boolean).join(" ") || undefined;
+  const idJudul = `${idInput}-judul`;
+
+  const pesanError = error && (
+    <p role="alert" className="rounded-sm bg-merahmuda px-4 py-3 text-sm text-merahtua">
+      {error}
+    </p>
+  );
+
+  // Kartu yang sudah diputuskan menyusut jadi satu baris supaya yang masih menunggu menonjol.
+  if (!menunggu) {
+    const setuju = keputusan.keputusan === "setuju";
+    return (
+      <article
+        aria-labelledby={idJudul}
+        className="flex flex-col gap-3 rounded-md border border-garis bg-white px-4 py-4 sm:px-6"
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <IkonProduk gambar={produk.gambar} nama={produk.nama} />
+          <div className="min-w-0 flex-[1_1_220px]">
+            <h2 id={idJudul} className="font-judul text-[22px] font-bold leading-tight text-hitam">
+              {usulan.judul}
+            </h2>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+              <span
+                className={`rounded-sm px-2.5 py-0.5 font-semibold text-hitam ${setuju ? "bg-kuning" : "bg-abumuda"}`}
+              >
+                {setuju ? "Disetujui" : "Ditolak"}
+              </span>
+              <span className="font-judul text-[20px] font-bold text-hitam">{formatRupiah(keputusan.hargaFinal)}</span>
+            </p>
+          </div>
+          <Tombol
+            varian="sekunder"
+            className="w-full sm:w-auto"
+            onClick={() => jalankan("ubah", () => aksiUbahPilihan(usulan.id))}
+            disabled={memproses}
+            sedangMemproses={aksiJalan === "ubah"}
+            teksMemproses="Mengubah…"
+          >
+            Ubah pilihan
+          </Tombol>
+        </div>
+        {pesanError}
+      </article>
+    );
+  }
 
   return (
-    <Kartu className="p-5 sm:p-6">
-      <article aria-labelledby={`${idInput}-judul`}>
-        <div className="flex gap-4">
-          <IkonProduk gambar={produk.gambar} nama={produk.nama} ukuran="sedang" />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-              <h2 id={`${idInput}-judul`} className="font-judul text-[26px] font-bold leading-tight text-hitam">
-                {usulan.judul}
-              </h2>
-              {keputusan && (
-                <p className="flex items-center gap-2 text-sm">
-                  <span
-                    className={`rounded-sm px-2.5 py-1 font-semibold text-hitam ${
-                      keputusan.keputusan === "setuju" ? "bg-kuning" : "bg-abumuda"
-                    }`}
-                  >
-                    {keputusan.keputusan === "setuju" ? "Disetujui" : "Ditolak"}
-                  </span>
-                  <span className="font-judul text-[22px] font-bold text-hitam">
-                    {formatRupiah(keputusan.hargaFinal)}
-                  </span>
-                </p>
-              )}
-            </div>
-            <p className="mt-1 text-[15px] text-redup">{usulan.alasan}</p>
+    <article aria-labelledby={idJudul} className="overflow-hidden rounded-md border border-garis bg-white">
+      <div className="flex gap-4 px-5 pt-5 sm:px-7 sm:pt-6">
+        <IkonProduk gambar={produk.gambar} nama={produk.nama} ukuran="sedang" />
+        <div className="min-w-0 flex-1">
+          <h2 id={idJudul} className="font-judul text-[26px] font-bold leading-tight text-hitam sm:text-[30px]">
+            {usulan.judul}
+          </h2>
+          <p className="mt-1 text-[15px] leading-relaxed text-reduptua">{usulan.alasan}</p>
+        </div>
+      </div>
+
+      <div className="px-5 pt-5 pb-6 sm:px-7">
+        {berhentiJual ? (
+          <p className="text-sm text-redup">Produk ini tidak dijual lagi kalau usulan disetujui.</p>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
+            {batangLama && (
+              <BatangUntung
+                nama={`${produk.nama}, harga lama`}
+                teksLabel={paketBerubah ? `Harga lama (isi ${usulan.isiPaketLama})` : "Harga lama"}
+                potongan={batangLama.potongan}
+                biayaProses={batangLama.biayaProses}
+                untung={batangLama.untung}
+              />
+            )}
+            {hasil ? (
+              <BatangUntung
+                nama={`${produk.nama}, harga baru`}
+                teksLabel={paketBerubah ? `Harga baru (paket isi ${isiPaket})` : "Harga baru"}
+                potongan={hasil.potongan}
+                biayaProses={hasil.biayaProses}
+                untung={hasil.untung}
+              />
+            ) : (
+              <p className="self-end text-sm text-redup">Isi harga yang sah untuk melihat hasil per pesanan.</p>
+            )}
           </div>
-        </div>
+        )}
+      </div>
 
-        <div className="mt-5">
-          {berhentiJual ? (
-            <p className="text-sm text-redup">Produk ini tidak dijual lagi kalau usulan disetujui.</p>
-          ) : hasil ? (
-            <BatangUntung
-              nama={paketBerubah && keputusan?.keputusan !== "tolak" ? `${produk.nama} (paket isi ${isiPaket})` : produk.nama}
-              potongan={hasil.potongan}
-              biayaProses={hasil.biayaProses}
-              untung={hasil.untung}
-              tinggi="tebal"
-            />
-          ) : (
-            <p className="text-sm text-redup">Isi harga yang sah untuk melihat hasil per pesanan.</p>
-          )}
-        </div>
-
-        <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-[auto_minmax(0,200px)_auto_1fr] sm:items-start">
-          <div>
-            <p className="text-sm font-semibold text-hitam">Harga lama</p>
-            <p className="flex h-14 items-center font-judul text-[28px] font-bold text-redup">
+      <div className="flex flex-col gap-4 border-t border-garis bg-latarkaki px-5 py-5 sm:px-7">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:flex sm:flex-wrap sm:items-start sm:gap-x-6">
+          <div className="order-1 sm:order-none">
+            <p className="h-5 text-[13px] text-redup">Harga lama</p>
+            <p className="mt-1.5 flex h-12 items-center font-judul text-[28px] font-bold text-redup">
               <s>{formatRupiah(usulan.hargaLama)}</s>
             </p>
-            {paketBerubah && <p className="text-xs text-redup">isi {usulan.isiPaketLama}</p>}
           </div>
 
-          <div className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto">
-            <label htmlFor={idInput} className="text-sm font-semibold text-hitam">
+          <div className="order-3 col-span-2 sm:order-none sm:w-[180px]">
+            <label htmlFor={idInput} className="block h-5 text-[13px] text-redup">
               Harga baru (Rp)
             </label>
             <Input
@@ -139,7 +181,7 @@ export function KartuPutusan({ kartu }: { kartu: KartuUsulan }) {
               inputMode="numeric"
               autoComplete="off"
               className="mt-1.5"
-              value={!menunggu ? formatAngka(keputusan.hargaFinal) : bisaKetik ? teks : formatAngka(usulan.hargaBaru)}
+              value={bisaKetik ? teks : formatAngka(usulan.hargaBaru)}
               onChange={(e) => setTeks(rapikan(e.target.value))}
               disabled={!bisaKetik || memproses}
               salah={pesanKolom !== null}
@@ -151,17 +193,12 @@ export function KartuPutusan({ kartu }: { kartu: KartuUsulan }) {
                 {pesanKolom}
               </p>
             )}
-            {rugi && hasil && (
-              <p id={idPeringatan} className="mt-2 text-sm font-semibold text-merah">
-                Harga ini masih rugi {formatRupiah(-hasil.untung)} tiap pesanan.
-              </p>
-            )}
           </div>
 
-          <div className="col-start-2 row-start-1 sm:col-start-auto sm:row-start-auto">
-            <p className="text-sm font-semibold text-hitam">Hasil per pesanan</p>
+          <div className="order-2 sm:order-none">
+            <p className="h-5 text-[13px] text-redup">Hasil per pesanan</p>
             <p
-              className={`flex h-14 items-center font-judul text-[24px] font-bold ${
+              className={`mt-1.5 flex h-12 items-center font-judul text-[22px] font-bold whitespace-nowrap sm:text-[28px] ${
                 berhentiJual || !hasil ? "text-redup" : hasil.untung < 0 ? "text-merah" : "text-biru"
               }`}
               aria-live="polite"
@@ -170,48 +207,53 @@ export function KartuPutusan({ kartu }: { kartu: KartuUsulan }) {
             </p>
           </div>
 
-          <div className="col-span-2 grid grid-cols-2 gap-3 sm:col-span-1 sm:flex sm:justify-end sm:pt-8">
-            {menunggu ? (
-              <>
-                <Tombol
-                  varian="sekunder"
-                  onClick={() => jalankan("tolak", () => aksiTolak(usulan.id))}
-                  disabled={memproses}
-                  sedangMemproses={aksiJalan === "tolak"}
-                  teksMemproses="Menolak…"
-                >
-                  Tolak
-                </Tombol>
-                <Tombol
-                  onClick={setujui}
-                  disabled={memproses || pesanKolom !== null}
-                  sedangMemproses={aksiJalan === "setuju"}
-                  teksMemproses="Menyetujui…"
-                >
-                  Setujui
-                </Tombol>
-              </>
-            ) : (
-              <Tombol
-                varian="sekunder"
-                className="col-span-2"
-                onClick={() => jalankan("ubah", () => aksiUbahPilihan(usulan.id))}
-                disabled={memproses}
-                sedangMemproses={aksiJalan === "ubah"}
-                teksMemproses="Mengubah…"
-              >
-                Ubah pilihan
-              </Tombol>
-            )}
+          <div className="order-4 col-span-2 grid grid-cols-2 gap-3 sm:order-none sm:ml-auto sm:flex sm:pt-[26px]">
+            <Tombol
+              varian="sekunder"
+              onClick={() => jalankan("tolak", () => aksiTolak(usulan.id))}
+              disabled={memproses}
+              sedangMemproses={aksiJalan === "tolak"}
+              teksMemproses="Menolak…"
+            >
+              Tolak
+            </Tombol>
+            <Tombol
+              className="sm:px-6"
+              onClick={setujui}
+              disabled={memproses || pesanKolom !== null}
+              sedangMemproses={aksiJalan === "setuju"}
+              teksMemproses="Menyetujui…"
+            >
+              Setujui
+            </Tombol>
           </div>
         </div>
 
-        {error && (
-          <p role="alert" className="mt-3 rounded-sm bg-merahmuda px-4 py-3 text-sm text-merahtua">
-            {error}
+        {rugi && hasil && (
+          <p
+            id={idPeringatan}
+            className="flex items-start gap-3 rounded-sm bg-merahmuda px-4 py-3 text-sm font-semibold text-merahtua"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="mt-0.5 size-[18px] shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M12 3 2 21h20L12 3z" />
+              <path d="M12 10v5" />
+              <path d="M12 18h.01" />
+            </svg>
+            Harga ini masih rugi {formatRupiah(-hasil.untung)} tiap pesanan.
           </p>
         )}
-      </article>
-    </Kartu>
+
+        {pesanError}
+      </div>
+    </article>
   );
 }

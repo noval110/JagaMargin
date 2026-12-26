@@ -1,10 +1,11 @@
 // Gaya bersama Input, Select, TextArea.
 
-export function kelasField(salah: boolean): string {
+/** `kuat`: border 2px hitam untuk input harga besar. */
+export function kelasField(salah: boolean, kuat = false): string {
   return (
-    "w-full rounded-sm border bg-white px-3 text-[15px] text-hitam placeholder:text-redup " +
-    "disabled:cursor-not-allowed disabled:bg-latar disabled:text-redup " +
-    (salah ? "border-merah" : "border-batas focus:border-hitam")
+    `w-full rounded-sm bg-white px-3.5 text-[15px] text-hitam placeholder:text-redup ${kuat ? "border-2" : "border"} ` +
+    "disabled:cursor-not-allowed disabled:border-garis disabled:bg-latar disabled:text-redup " +
+    (salah ? "border-merah" : kuat ? "border-hitam" : "border-batas focus:border-hitam")
   );
 }
 

@@ -18,7 +18,7 @@ export function KotakPesan({ jenis, judul, children, aksi }: KotakPesanProps) {
   return (
     <div
       role={jenis === "error" ? "alert" : undefined}
-      className={`flex flex-col gap-3 rounded-sm px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${WARNA[jenis]}`}
+      className={`flex flex-col gap-3 rounded-sm px-4 py-3.5 leading-normal sm:flex-row sm:items-center sm:justify-between ${WARNA[jenis]}`}
     >
       <div className="text-sm">
         {judul && <p className="font-semibold">{judul}</p>}

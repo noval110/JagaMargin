@@ -4,15 +4,15 @@ export type VarianTombol = "utama" | "sekunder" | "kuning" | "bahaya" | "garis-p
 
 const VARIAN: Record<VarianTombol, string> = {
   utama: "bg-hitam text-white hover:bg-[#2E313A]",
-  sekunder: "border border-hitam bg-white text-hitam hover:bg-latar",
+  sekunder: "border-[1.5px] border-hitam bg-white text-hitam hover:bg-latar",
   kuning: "bg-kuning text-hitam hover:bg-[#F2C200]",
   bahaya: "bg-merahtua text-white hover:bg-[#5E1707]",
-  "garis-putus": "border border-dashed border-hitam bg-white text-hitam hover:bg-latar",
+  "garis-putus": "border-[1.5px] border-dashed border-hitam bg-white text-hitam hover:bg-latar",
 };
 
 export function kelasTombol(varian: VarianTombol = "utama", penuh = false): string {
   return (
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-5 py-2 text-[15px] font-semibold " +
+    "inline-flex min-h-12 items-center justify-center gap-2 rounded-sm px-5 py-2 text-[15px] font-semibold " +
     "transition-colors disabled:cursor-not-allowed disabled:opacity-60 " +
     `${VARIAN[varian]} ${penuh ? "w-full" : ""}`
   );

@@ -12,9 +12,7 @@ export function Input({ besar = false, salah = false, className = "", ...sisa }:
     <input
       {...sisa}
       {...ariaSalah(sisa.id, salah, sisa["aria-describedby"])}
-      className={`${kelasField(salah)} ${
-        besar ? "h-14 font-judul text-[28px] font-bold" : "h-11"
-      } ${className}`}
+      className={`${kelasField(salah, besar)} ${besar ? "h-12 font-judul text-[26px] font-bold" : "h-11"} ${className}`}
     />
   );
 }
