@@ -27,8 +27,22 @@ export function TombolAjukan({ riwayatId, namaProduk }: { riwayatId: number; nam
         disabled={memproses}
         aria-busy={memproses || undefined}
         aria-label={`Ajukan harga lama ${namaProduk}`}
-        className="-my-2 min-h-11 font-semibold text-biru underline underline-offset-2 hover:text-hitam disabled:cursor-not-allowed disabled:text-redup"
+        className="-my-2 inline-flex min-h-11 items-center gap-1.5 font-semibold text-hitam underline decoration-[1.5px] underline-offset-4 hover:no-underline disabled:cursor-not-allowed disabled:text-redup"
       >
+        <svg
+          viewBox="0 0 24 24"
+          className="size-4 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M9 14 4 9l5-5" />
+          <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+        </svg>
         {memproses ? "Mengajukan…" : "Ajukan harga lama"}
       </button>
       {error && (
