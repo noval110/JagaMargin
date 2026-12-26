@@ -1,6 +1,6 @@
 # Spesifikasi layar JagaMargin
 
-Sumber: "Rancangan layar JagaMargin" dan "Gambaran layar JagaMargin" (mockup), 25 Des 2026.
+Sumber: "Rancangan layar JagaMargin" dan "Gambaran layar JagaMargin" (mockup), 25 Des 2026. Gaya visual diperbarui 26 Des 2026 ke arah "A · Poles": identitas mockup tetap (kuning, hitam, Barlow Condensed), dengan header gelap, latar hangat, dan hierarki yang menonjolkan produk rugi.
 Dokumen ini satu-satunya acuan tampilan. Teks dalam tanda kutip ditulis persis.
 Bahasa antarmuka: Indonesia, menyapa seller dengan "kamu".
 
@@ -32,24 +32,26 @@ Pengumuman kedua yang sudah pernah dibaca: Marketplace B, "Alat tulis turun ke 5
 
 ## 3. Gaya visual
 
-Meniru label harga kuning di toko: warna tegas, angka besar, sudut hampir siku (radius 4px; kartu 6px).
+Meniru label harga kuning di toko: warna tegas, angka besar. Kartu putih radius 12px dengan border tipis hangat; tombol dan input radius 8px. Semua angka tabular (`font-variant-numeric: tabular-nums`). Token ada di `src/app/globals.css`.
 
 | Token | Warna | Dipakai untuk |
 |---|---|---|
-| kuning | `#FFD21F` | potongan marketplace, menu aktif, label harga baru, latar hero |
+| kuning | `#FFD21F` | potongan marketplace, menu aktif, label harga baru, latar hero dan banner |
 | abu | `#A9AFBA` | biaya proses |
-| biru | `#1F4FD0` | untung (teks "untung RpX" juga biru) |
-| merah | `#C8320F` + garis miring | rugi (teks "rugi RpX" juga merah); garis miring supaya terbaca tanpa warna |
-| hitam | `#17191F` | teks, tombol utama, panel langkah AI, footer gelap |
-| latar halaman | `#F3F4F6` | latar area aplikasi |
-| garis | `#E2E4E8` | border kartu/tabel |
-| teks redup | `#5B6170` | teks sekunder |
+| biru | `#1F4FD8` | untung (teks "untung RpX" juga biru) |
+| merah | `#B42318` + garis miring (`#D9473B`) | rugi (teks "rugi RpX" juga merah); garis miring supaya terbaca tanpa warna |
+| hitam | `#17191F` | teks, tombol utama, header aplikasi, panel langkah AI, footer gelap |
+| latar halaman | `#F4F3EE` | latar area aplikasi (hangat) |
+| latar kaki kartu | `#FAF9F5` | baris aksi di bawah kartu |
+| garis | `#E4E2DA` | border kartu/tabel |
+| teks redup | `#5E5B52` (lebih gelap `#4A473F` untuk paragraf) | teks sekunder |
+| teks di latar hitam | `#D6D3C8` | menu tidak aktif, nama fungsi AI |
 | merah muda | `#FBE5DF` | kotak peringatan/error (teks `#7A1F0A`) |
 | biru muda | `#E6ECFB` | kotak info (teks `#1A2F6B`) |
 
-Font: **Barlow Condensed** (700) untuk judul dan angka besar; **Plus Jakarta Sans** untuk teks biasa; **JetBrains Mono** untuk nama fungsi AI (`simpan_tarif`). Pakai `next/font/google`.
+Font: **Barlow Condensed** (700) untuk judul dan angka besar; **Plus Jakarta Sans** untuk teks biasa; **JetBrains Mono** untuk nama fungsi AI (`simpan_tarif`) dan label kecil berhuruf kapital (misalnya label kolom di Periksa). Pakai `next/font/google`.
 
-Tombol: utama = latar hitam, teks putih; sekunder = latar putih, border hitam 1px, teks hitam; di hero gelap tombol utama berwarna kuning dengan teks hitam. Tinggi tombol ~44px, teks semibold.
+Tombol: utama = latar hitam, teks putih; sekunder = latar putih, border hitam 1.5px, teks hitam; di latar gelap tombol utama berwarna kuning dengan teks hitam. Tinggi tombol minimal 48px, teks semibold.
 
 Format: rupiah "Rp1.850" (titik ribuan, tanpa spasi); negatif ditulis "rugi Rp2.500", positif "untung Rp4.150". Tanggal "1 Januari 2027". Waktu riwayat "25 Des 19.42" (WIB).
 
@@ -69,13 +71,13 @@ Ikon label harga hitam (persegi dengan sudut kanan atas terpotong, garis kuning 
 
 ### 3.3 Ikon produk
 
-Ilustrasi datar sederhana (SVG) di kotak abu muda `#E8EAEE`: celana (cokelat `#8B7355`), kaus kaki (tiga kaus kaki: hitam, abu biru, biru), kaos (putih dengan garis abu), kemeja flanel (merah kotak-kotak), topi (hijau `#3F7A5C`), botol minum (teal), sabun (merah muda), buku catatan (biru). Kunci ikon disimpan di `produk.gambar`. Produk tanpa ikon: kotak abu dengan huruf awal nama.
+Ilustrasi datar sederhana (SVG) di kotak abu muda hangat `#ECEAE3`: celana (cokelat `#8B7355`), kaus kaki (tiga kaus kaki: hitam, abu biru, biru), kaos (putih dengan garis abu), kemeja flanel (merah kotak-kotak), topi (hijau `#3F7A5C`), botol minum (teal), sabun (merah muda), buku catatan (biru). Kunci ikon disimpan di `produk.gambar`. Produk tanpa ikon: kotak abu dengan huruf awal nama.
 
 ## 4. Kerangka aplikasi
 
-Header putih, garis bawah tipis: logo di kiri, menu "Ringkasan", "Produk", "Pengumuman", "Usulan", "Toko"; menu aktif berlatar kuning. Nama toko ("Toko Contoh") di kanan, dengan tautan "Keluar". Di HP (≤640px) menu pindah ke baris kedua di bawah logo dan bisa digeser horizontal.
+Header gelap (latar hitam): logo versi terang (label kuning, teks putih) di kiri, menu "Ringkasan", "Produk", "Pengumuman", "Usulan", "Toko"; menu tidak aktif teks `#D6D3C8`, menu aktif berlatar kuning dengan teks hitam. Menu "Usulan" diberi badge angka jumlah usulan menunggu (disembunyikan kalau 0; pembaca layar mendengar ", N usulan menunggu"). Nama toko ("Toko Contoh") di kanan, dengan tautan "Keluar". Di HP (≤640px) menu pindah ke baris kedua di bawah logo, bisa digeser horizontal, dan menu aktif digeser otomatis supaya terlihat.
 
-Lebar konten maksimum ~1180px, padding 48px desktop / 20px HP. Judul halaman Barlow Condensed ~44px, subjudul teks redup.
+Lebar konten maksimum ~1180px, padding 48px desktop / 20px HP. Latar halaman hangat `#F4F3EE`. Judul halaman Barlow Condensed ~56px, subjudul teks redup.
 
 Rute:
 
@@ -97,7 +99,7 @@ Halaman login yang dibuka tanpa sesi diarahkan ke `/masuk`.
 
 ### 5.1 Landing `/`
 
-Hero latar kuning penuh lebar. Nav: logo kiri; kanan "Cara kerja" (ke #cara-kerja) dan "Masuk".
+Nav gelap seperti header aplikasi: logo terang kiri; kanan "Cara kerja" (ke #cara-kerja) dan "Masuk" (tombol bergaris kuning). Hero latar kuning penuh lebar di bawahnya, kartu slider berbayangan hitam tegas.
 - Judul (Barlow ~72px): "Biaya marketplace naik." baris baru "Untungmu jangan ikut habis."
 - Paragraf: "JagaMargin membaca pengumuman biaya, menemukan produk yang bakal rugi, lalu menyiapkan harga baru untuk kamu setujui."
 - Tombol hitam "Coba demo" + teks kecil "Tanpa mendaftar, pakai toko contoh."
@@ -119,16 +121,20 @@ HP 390px: satu kolom, nav hanya "Masuk", judul ~44px, kartu slider di bawah tomb
 ### 5.2 Masuk `/masuk`
 
 Dua kolom. Kiri kuning: logo di atas; judul besar "Tahu lebih dulu sebelum rugi."; di bawah, kartu putih berisi 2 BatangUntung: Celana chino rugi Rp2.500, Topi kanvas untung Rp7.000.
-Kanan putih: judul "Masuk ke tokomu"; field "Email" (placeholder "nama@toko.com"), "Kata sandi"; tombol hitam penuh "Masuk"; garis; "Belum punya akun? Lihat dulu dengan toko contoh."; tombol sekunder penuh "Coba demo".
+Kanan latar hangat dengan kartu form putih: judul "Masuk ke tokomu"; field "Email" (placeholder "nama@toko.com"), "Kata sandi"; tombol hitam penuh "Masuk"; garis; "Belum punya akun? Lihat dulu dengan toko contoh."; tombol sekunder penuh "Coba demo".
 Error login: kotak merah muda "Email atau kata sandi salah." Field kosong: pesan di bawah field.
 HP: kolom kuning diringkas jadi pita atas (logo + judul), form di bawah.
 
 ### 5.3 Ringkasan `/ringkasan`
 
-Banner kuning: judul besar "3 produk bakal rugi" baris baru "mulai 1 Januari 2027"; teks "Marketplace A menaikkan potongan kategori Fashion dari 8% menjadi 15%." Kanan: angka besar "7" + "hari lagi" (dihitung dari hari ini WIB ke tanggal berlaku), tombol hitam "Periksa pengumuman" (ke periksa pengumuman itu, atau ke `/usulan` kalau sudah dihitung).
-Sesudah tanggal berlaku: "N produk rugi sejak 1 Januari 2027" dan angka hari disembunyikan. Kalau 0 produk rugi: "Semua produk masih untung". Kalau belum ada pengumuman: banner "Belum ada pengumuman biaya" + tombol "Tempel pengumuman".
+Banner kuning terbagi dua. Kiri: judul besar "3 produk bakal rugi" baris baru "mulai 1 Januari 2027"; teks "Marketplace A menaikkan potongan kategori Fashion dari 8% menjadi 15%."; tombol hitam "Periksa pengumuman" (ke periksa pengumuman itu, atau ke `/usulan` kalau sudah dihitung). Kanan: blok hitam dengan angka besar kuning "7" + "hari lagi" (dihitung dari hari ini WIB ke tanggal berlaku).
+Sesudah tanggal berlaku: "N produk rugi sejak 1 Januari 2027" dan blok hari disembunyikan (juga disembunyikan kalau tanggal berlaku tidak diketahui). Kalau 0 produk rugi: "Semua produk masih untung". Kalau belum ada pengumuman: banner "Belum ada pengumuman biaya" + tombol "Tempel pengumuman".
 
-Bagian "Untung per pesanan, kategori Fashion": teks "5 dari 20 produk terdampak. Garis hitam adalah batas untung." Legenda kanan. Tabel: kolom "Produk" (ikon + nama), "Harga", "Sekarang" ("untung Rp4.150" biru), "Mulai 1 Januari" (label + BatangUntung dengan tarif baru).
+Di bawah banner, strip tiga angka (kartu putih): "5 dari 20" / "produk terdampak"; "3" merah / "produk bakal rugi" (sesudah tanggal berlaku "produk rugi"); "3" / "usulan menunggu". Tidak ada angka total rugi rupiah, karena butuh asumsi periode penjualan.
+
+Bagian "Untung per pesanan, kategori Fashion": teks "5 dari 20 produk terdampak. Garis hitam adalah batas untung." Legenda kanan.
+- Produk yang rugi dengan tarif baru tampil lebih dulu sebagai kartu (3 kolom desktop, 1 kolom HP) dengan garis merah di atas: ikon, nama, harga; "Sekarang" + "untung Rp4.150" (biru) di samping "Mulai 1 Januari" + "rugi Rp2.500" besar (merah); BatangUntung tarif baru; di bawahnya usulannya: judul usulan (tautan ke `/usulan`) dan "Harga baru Rp102.000, untung Rp3.450", atau label "Disetujui"/"Ditolak" + harga final. Usulan hanya ditampilkan kalau berasal dari pengumuman yang sama; usulan "kembalikan" tidak ditampilkan di sini.
+- Produk yang masih untung di tabel di bawahnya: kolom "Produk" (ikon + nama), "Harga", "Sekarang" ("untung Rp11.150" biru), "Mulai 1 Januari" (label + BatangUntung dengan tarif baru). Di HP tabel menjadi daftar kartu.
 
 Sumber data: pengumuman terbaru yang tarifnya sudah tersimpan.
 
@@ -137,7 +143,8 @@ Sumber data: pengumuman terbaru yang tarifnya sudah tersimpan.
 Judul "Produk di tokomu"; subjudul "Isi modal tiap produk supaya untungnya bisa dihitung. Hanya kamu yang bisa melihat angka modal."
 Filter tombol: "Semua" (aktif = latar hitam) lalu tiap kategori. Tabel: "Produk" (ikon + nama), "Kategori", "Harga", "Modal", "Terjual". Paket ditulis "Kaus kaki (paket isi 3)". Produk berhenti dijual diberi label "Berhenti dijual".
 Kartu kanan "Tambah produk": "Nama produk" (placeholder "Misalnya jaket hoodie"), "Kategori" (select), "Harga jual (Rp)", "Modal (Rp)", tombol hitam "Simpan produk". Validasi: nama wajib, harga dan modal bilangan bulat > 0. Sesudah simpan, produk muncul di tabel.
-HP: form di bawah tabel; tabel bisa digeser horizontal.
+Kategori di tabel tampil sebagai label abu. Kartu "Tambah produk" diberi strip kuning di atas dan menempel (sticky) saat digulir di desktop.
+HP: form di bawah daftar; tabel diganti daftar kartu (nama + kategori, lalu Harga / Modal / Terjual dengan label kecil) supaya harga tidak tersembunyi di balik geser horizontal.
 
 ### 5.5 Tempel pengumuman `/pengumuman`
 
@@ -176,7 +183,7 @@ Saat berjalan: judul "AI sedang menghitung", subjudul "Langkah muncul satu per s
 Selesai: judul "Hitungan selesai", subjudul "6 langkah dikerjakan. Semua tercatat dan bisa kamu lihat lagi." Tombol sekunder kanan "Putar ulang" (memutar ulang animasi kemunculan langkah, tidak memanggil AI lagi).
 Gagal: judul "Hitungan berhenti di langkah 4", subjudul "Kamu tidak perlu mengulang dari awal."
 
-Panel kiri hitam: 6 baris, tiap baris kotak status kiri (kuning = selesai, oranye `#FF8A5B` = gagal, kotak bergaris abu = menunggu, kuning berkedip = berjalan), judul putih, nama fungsi mono abu di bawahnya, ringkasan kuning di kanan:
+Panel kiri hitam: 6 baris, tiap baris penanda status kiri berupa lingkaran bernomor 1–6 yang dihubungkan garis vertikal, sama dengan panel "Langkah kerja AI" di Usulan (kuning = selesai, oranye `#FF8A5B` = gagal, lingkaran bergaris putus abu = menunggu, cincin kuning berkedip = berjalan; kedipan mati kalau pengguna memilih kurangi gerakan), judul putih, nama fungsi mono abu di bawahnya, ringkasan kuning di kanan. Di atas daftar ada progress bar "n/6". Panel ini tidak berjudul:
 1. "Menyimpan tarif baru" `simpan_tarif` — "Fashion 8% ke 15%"
 2. "Mengecek jeda pemberitahuan" `cek_jeda_pemberitahuan` — "92 hari, memenuhi tiga bulan"
 3. "Mencari produk yang terdampak" `ambil_produk_terdampak` — "5 dari 20 produk"
@@ -199,20 +206,22 @@ Kartu per usulan (analisis terbaru): ikon produk; judul Barlow ("Naikkan harga c
 - "Dengan harga lama, tiap pesanan rugi Rp2.500. Naik Rp7.000 cukup untuk mendekati untung semula."
 - "Biaya proses Rp1.250 terlalu besar untuk satu pasang. Dalam paket, biaya itu hanya kena sekali."
 - "Dengan harga lama, tiap pesanan rugi Rp250. Naik Rp3.000 membuat produk ini untung lagi."
-BatangUntung dengan harga baru dan tarif baru. Baris bawah: "Harga lama" + harga dicoret (Barlow abu, misal "Rp95.000"); "Harga baru (Rp)" input angka besar Barlow (nilai "102.000", boleh diganti); "Hasil per pesanan" "untung Rp3.450" (dihitung ulang langsung saat diketik, merah kalau rugi); tombol "Tolak" dan "Setujui".
-Harga baru masih rugi: teks peringatan merah di bawah input "Harga ini masih rugi RpX tiap pesanan." Setujui tetap boleh.
-Sesudah diputuskan, kartu berubah: label "Disetujui" (kuning) atau "Ditolak" (abu) + harga final, tombol sekunder "Ubah pilihan" menggantikan Tolak/Setujui; input nonaktif.
-Bawah daftar: "0 dari 3 usulan sudah diputuskan" + tombol sekunder "Lihat hasilnya di toko".
-Panel kanan hitam "Langkah kerja AI": linimasa vertikal 6 butir dengan kotak kuning: "Menyimpan tarif baru" `simpan_tarif`; "Mengecek jeda: 92 hari" `cek_jeda_pemberitahuan`; "Menemukan 5 produk terdampak" `ambil_produk_terdampak`; "Menemukan 3 produk yang rugi" `hitung_dampak`; "Membandingkan 4 pilihan per produk" `bandingkan_opsi`; "Menyusun 3 usulan" `buat_usulan`. Kotak kuning bawah "AI berhenti di sini dan menunggu keputusanmu."
+Di samping judul (di bawahnya di HP): teks "0 dari 3 usulan sudah diputuskan" dengan bar progres.
+
+Dua BatangUntung berdampingan dengan tarif baru: kiri label "Harga lama" (harga lama), kanan label "Harga baru" (mengikuti angka yang diketik seller); kalau isi paket berubah, label diberi akhiran "(isi 1)" / "(paket isi 3)". Baris aksi di kaki kartu (latar `#FAF9F5`): "Harga lama" + harga dicoret (Barlow abu, misal "Rp95.000"); "Harga baru (Rp)" input angka besar Barlow, border hitam 2px, tinggi 48px (nilai "102.000", boleh diganti); "Hasil per pesanan" "untung Rp3.450" (dihitung ulang langsung saat diketik, merah kalau rugi); tombol "Tolak" dan "Setujui".
+Harga baru masih rugi: kotak merah muda dengan ikon peringatan di bawah baris aksi "Harga ini masih rugi RpX tiap pesanan." Input tidak ditandai salah, karena harga itu boleh. Setujui tetap boleh.
+Sesudah diputuskan, kartu menyusut jadi satu baris: ikon, judul, label "Disetujui" (kuning) atau "Ditolak" (abu) + harga final, dan tombol sekunder "Ubah pilihan". Input dan batang tidak ditampilkan.
+Bawah daftar: tombol sekunder "Lihat hasilnya di toko".
+Panel kanan hitam "Langkah kerja AI": linimasa vertikal 6 butir dengan lingkaran bernomor (kuning penuh = selesai, garis kuning = belum selesai): "Menyimpan tarif baru" `simpan_tarif`; "Mengecek jeda: 92 hari" `cek_jeda_pemberitahuan`; "Menemukan 5 produk terdampak" `ambil_produk_terdampak`; "Menemukan 3 produk yang rugi" `hitung_dampak`; "Membandingkan 4 pilihan per produk" `bandingkan_opsi`; "Menyusun 3 usulan" `buat_usulan`. Kotak kuning bawah "AI berhenti di sini dan menunggu keputusanmu."
 Usulan "kembalikan harga lama" (dari Toko) juga tampil di sini sebagai kartu: judul "Kembalikan harga celana chino", alasan "Diajukan dari riwayat harga.".
 HP: satu kolom; tombol Tolak dan Setujui memenuhi lebar kartu (dua kolom sama besar); panel langkah AI pindah ke bawah daftar usulan.
 
 ### 5.9 Toko `/toko`
 
 Judul "2 harga di toko sudah berubah" (N = produk yang harganya berbeda dari sebelum analisis terbaru; kalau 0: "Harga di toko belum berubah"). Subjudul "Ini toko simulasi, seperti yang dilihat pembeli. Label kuning menandai harga baru yang kamu setujui."
-Grid kartu produk (5 kolom desktop, 2 kolom HP) untuk produk kategori terdampak: gambar besar di kotak abu, nama, label harga. Harga baru disetujui: label kuning, harga besar Barlow, "tadinya ~~Rp95.000~~". Lainnya: label putih border hitam, "harga tetap".
+Grid kartu produk (5 kolom desktop, 2 kolom HP) untuk produk kategori terdampak: gambar besar di kotak abu, nama, label harga. Kartu yang harganya berubah tampil lebih dulu dengan border hitam dan bayangan bawah kuning. Harga baru disetujui: label kuning, harga besar Barlow, "tadinya ~~Rp95.000~~". Lainnya: label putih border hitam, "harga tetap". Produk berhenti dijual: label "Berhenti dijual" bergaris putus-putus dan gambarnya pudar.
 Kotak merah muda kalau ada produk yang masih rugi dengan tarif baru: judul "Masih rugi mulai 1 Januari" (sesudah tanggal berlaku: "Masih rugi"); teks "**Kaus kaki** tetap Rp12.000, rugi Rp550 tiap pesanan." (satu baris per produk); tombol sekunder merah "Lihat usulannya lagi" (ke `/usulan`).
-"Riwayat perubahan harga": tabel "Produk", "Perubahan" ("Rp95.000 ke Rp102.000"), "Disetujui" ("Pemilik toko, 25 Des 19.42"), "Pembatalan" (tautan "Ajukan harga lama"). Klik membuat usulan "kembalikan" berstatus menunggu, lalu tautan berganti teks "Menunggu persetujuan" (tautan ke `/usulan`). Baris pembalikan ditulis apa adanya.
+"Riwayat perubahan harga": tabel "Produk", "Perubahan" ("Rp95.000 ke Rp102.000"), "Disetujui" ("Pemilik toko, 25 Des 19.42"), "Pembatalan" (tautan "Ajukan harga lama"). Klik membuat usulan "kembalikan" berstatus menunggu, lalu tautan berganti teks "Menunggu persetujuan" (tautan ke `/usulan`). Baris pembalikan ditulis apa adanya. Di HP tabel menjadi daftar seperti daftar transaksi (ikon, nama, "Pemilik toko, waktu", perubahan, aksi).
 Riwayat kosong: kotak "Belum ada harga yang disetujui. Harga produk baru berubah setelah kamu menekan Setujui di halaman Usulan." bukan tabel kosong.
 
 ## 6. Keadaan error (ringkas)
