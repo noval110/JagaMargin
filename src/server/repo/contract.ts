@@ -45,6 +45,22 @@ export interface HasilPersetujuan {
   produk: Produk;
 }
 
+/**
+ * Dilempar keputusan.setujui kalau harga atau isi paket produk sekarang sudah berbeda dari
+ * usulan.hargaLama / usulan.isiPaketLama (usulan basi). Implementasi lain wajib melempar kelas ini
+ * supaya service bisa menampilkan pesan yang tepat.
+ */
+export class UsulanBasi extends Error {
+  constructor(usulanId: number) {
+    super(`Harga produk usulan ${usulanId} sudah berubah sejak usulan dibuat`);
+    this.name = "UsulanBasi";
+  }
+}
+
+export function isUsulanBasi(e: unknown): e is UsulanBasi {
+  return e instanceof UsulanBasi;
+}
+
 export interface Repo {
   akun: {
     cariByEmail(email: string): Promise<Akun | null>;
@@ -106,6 +122,10 @@ export interface Repo {
     listByAnalisis(analisisId: number): Promise<UsulanHarga[]>;
     /** Semua usulan untuk produk milik toko, urut dari yang terbaru. */
     listByToko(tokoId: number): Promise<UsulanHarga[]>;
+    /**
+     * Gagal kalau jenisOpsi "kembalikan" dan produk itu sudah punya usulan "kembalikan" yang
+     * menunggu (paling banyak satu per produk; di database: unique index parsial).
+     */
     tambah(data: UsulanBaru): Promise<UsulanHarga>;
     /** Menghapus usulan berstatus "menunggu" milik analisis (dipakai saat hitungan diulang). */
     hapusMenungguByAnalisis(analisisId: number): Promise<void>;
@@ -114,19 +134,22 @@ export interface Repo {
   keputusan: {
     /**
      * ATOMIK, satu transaksi:
-     * 1. usulan.status = "disetujui", usulan.hargaBaru = hargaFinal
+     * 1. usulan.status = "disetujui" (usulan.hargaBaru TIDAK diubah: tetap angka usulan AI;
+     *    harga final ada di PERSETUJUAN.hargaFinal)
      * 2. tambah PERSETUJUAN (keputusan "setuju")
      * 3. produk.harga = hargaFinal, produk.isiPaket = usulan.isiPaketBaru,
      *    produk.aktif = false kalau jenisOpsi "berhenti_jual"
      * 4. tambah RIWAYAT_HARGA (harga dan isi paket lama ke baru)
-     * Gagal (dan tidak mengubah apa pun) kalau usulan tidak berstatus "menunggu".
+     * Gagal (dan tidak mengubah apa pun) kalau usulan tidak berstatus "menunggu", atau melempar
+     * UsulanBasi kalau produk.harga !== usulan.hargaLama atau produk.isiPaket !== usulan.isiPaketLama.
      */
     setujui(input: { usulanId: number; hargaFinal: Rupiah; oleh: string; waktu: Waktu }): Promise<HasilPersetujuan>;
     /** usulan.status = "ditolak" dan tambah PERSETUJUAN (keputusan "tolak"). Harga tidak berubah. */
     tolak(input: { usulanId: number; oleh: string; waktu: Waktu }): Promise<Persetujuan>;
     /**
      * "Ubah pilihan". ATOMIK:
-     * - usulan "ditolak": status kembali "menunggu".
+     * - usulan "ditolak": status kembali "menunggu" (gagal kalau usulan "kembalikan" dan produk
+     *   itu sudah punya usulan "kembalikan" lain yang menunggu).
      * - usulan "disetujui": status kembali "menunggu", produk kembali ke harga, isi paket
      *   dan status aktif sebelum persetujuan, dan tambah RIWAYAT_HARGA pembalikannya.
      * Gagal kalau produk sudah berubah lagi sesudah persetujuan itu.

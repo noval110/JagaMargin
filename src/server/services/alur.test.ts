@@ -6,11 +6,11 @@ import { resetDb } from "@/server/repo/memory";
 import { mulaiDemo, masuk } from "./akun";
 import { cobaLagi, getAnalisis, jalankanAnalisis } from "./analisis";
 import { TidakDitemukan } from "./galat";
-import { bacaPengumuman, getPeriksa, listPengumuman, simpanPeriksa } from "./pengumuman";
+import { bacaPengumuman, getPeriksa, listPengumuman, PESAN_MASIH_DIHITUNG, simpanPeriksa } from "./pengumuman";
 import { listProduk, tambahProduk } from "./produk";
 import { getRingkasan } from "./ringkasan";
 import { ajukanHargaLama, getToko } from "./toko";
-import { getUsulan, setujuiUsulan, tolakUsulan, ubahPilihan } from "./usulan";
+import { getUsulan, PESAN_USULAN_BASI, setujuiUsulan, tolakUsulan, ubahPilihan } from "./usulan";
 
 vi.mock("@/server/ai", async () => {
   const { buatAIPalsu } = await import("@/server/ai/palsu");
@@ -369,5 +369,131 @@ describe("tampilan lain", () => {
     expect((await masuk("DEMO@jagamargin.id", "demo12345"))?.tokoId).toBe(1);
     expect(await masuk("demo@jagamargin.id", "salah")).toBeNull();
     expect(await masuk("tidak@ada.id", "demo12345")).toBeNull();
+  });
+});
+
+describe("regresi review", () => {
+  const INPUT_PERIKSA = {
+    marketplace: "Marketplace A",
+    kategori: "Fashion",
+    persenLama: 8,
+    persenBaru: 15,
+    tglDiumumkan: "2026-10-01",
+    tglBerlaku: "2027-01-01",
+    biayaTetap: 1250,
+  };
+
+  async function produkBernama(nama: string) {
+    return (await getRepo().produk.listByToko(1)).find((p) => p.nama === nama)!;
+  }
+
+  it("usulan basi ditolak dengan pesan jelas dan harga tidak berubah", async () => {
+    const data = await getUsulan(1);
+    const chino = data.kartu[0];
+    const kedua = await getRepo().usulan.tambah({
+      analisisId: data.analisisId,
+      produkId: chino.produk.id,
+      jenisOpsi: "naik_harga",
+      judul: "Naikkan harga celana chino",
+      alasan: "x",
+      hargaLama: 95000,
+      hargaBaru: 101000,
+      isiPaketLama: 1,
+      isiPaketBaru: 1,
+    });
+    expect(await setujuiUsulan(SESI, chino.usulan.id, 102000)).toEqual({ ok: true });
+    expect(await setujuiUsulan(SESI, kedua.id, 101000)).toEqual({ ok: false, error: PESAN_USULAN_BASI });
+    expect(await harga("Celana chino")).toBe(102000);
+    expect((await getRepo().usulan.get(kedua.id))!.status).toBe("menunggu");
+  });
+
+  it("usulan.hargaBaru tetap angka AI; kartu memakai harga final dari persetujuan", async () => {
+    const chino = (await getUsulan(1)).kartu[0];
+    expect(await setujuiUsulan(SESI, chino.usulan.id, 104000)).toEqual({ ok: true });
+    const kartu = (await getUsulan(1)).kartu[0];
+    expect(kartu.usulan.hargaBaru).toBe(102000);
+    expect(kartu.keputusan).toMatchObject({ keputusan: "setuju", hargaFinal: 104000 });
+  });
+
+  it("berhenti jual memakai harga sekarang dan tetap tampil di toko dengan label", async () => {
+    const data = await getUsulan(1);
+    const flanel = await produkBernama("Kemeja flanel");
+    const u = await getRepo().usulan.tambah({
+      analisisId: data.analisisId,
+      produkId: flanel.id,
+      jenisOpsi: "berhenti_jual",
+      judul: "Berhenti jual kemeja flanel",
+      alasan: "x",
+      hargaLama: flanel.harga,
+      hargaBaru: 1,
+      isiPaketLama: 1,
+      isiPaketBaru: 1,
+    });
+    expect(await setujuiUsulan(SESI, u.id, 5)).toEqual({ ok: true });
+    const sesudah = await produkBernama("Kemeja flanel");
+    expect(sesudah).toMatchObject({ harga: flanel.harga, aktif: false });
+
+    const toko = await getToko(1);
+    expect(toko.kartu.find((k) => k.produk.id === flanel.id)).toMatchObject({ baru: true, berhentiJual: true });
+    expect(toko.jumlahBerubah).toBe(1);
+    expect(toko.masihRugi.some((m) => m.produk.id === flanel.id)).toBe(false);
+  });
+
+  it("ajukan harga lama hanya dari riwayat terakhir produk itu", async () => {
+    const chino = (await getUsulan(1)).kartu[0].usulan.id;
+    await setujuiUsulan(SESI, chino, 102000);
+    const pertama = (await getToko(1)).riwayat[0].id;
+    await ubahPilihan(SESI, chino);
+    await setujuiUsulan(SESI, chino, 102000);
+    const toko = await getToko(1);
+    const terakhir = toko.riwayat[0].id;
+    expect(toko.riwayat.find((r) => r.id === pertama)?.bisaDiajukan).toBe(false);
+    // Harga sekarang sama dengan hasil baris pertama, tetapi baris itu bukan yang terakhir.
+    expect(await ajukanHargaLama(1, pertama)).toMatchObject({ ok: false });
+    expect(await ajukanHargaLama(1, terakhir)).toMatchObject({ ok: true });
+  });
+
+  it("dua pengajuan bersamaan hanya membuat satu usulan kembalikan", async () => {
+    const chino = (await getUsulan(1)).kartu[0].usulan.id;
+    await setujuiUsulan(SESI, chino, 102000);
+    const riwayatId = (await getToko(1)).riwayat[0].id;
+    const hasil = await Promise.all([ajukanHargaLama(1, riwayatId), ajukanHargaLama(1, riwayatId)]);
+    expect(hasil.filter((h) => h.ok)).toHaveLength(1);
+    expect(hasil.find((h) => !h.ok)).toMatchObject({
+      error: "Harga lama produk ini sudah diajukan dan menunggu persetujuan.",
+    });
+    const kembalikan = (await getRepo().usulan.listByToko(1)).filter(
+      (u) => u.jenisOpsi === "kembalikan" && u.status === "menunggu",
+    );
+    expect(kembalikan).toHaveLength(1);
+  });
+
+  it("periksa ulang ditolak selama hitungan masih berjalan", async () => {
+    const { pengumumanId } = await siapkanAnalisis();
+    const hasil = await simpanPeriksa(1, pengumumanId, INPUT_PERIKSA);
+    expect(hasil).toEqual({ ok: false, errorKolom: {}, error: PESAN_MASIH_DIHITUNG });
+  });
+
+  it("periksa ulang pengumuman yang sudah dihitung membuang usulan menunggu lama", async () => {
+    const data = await getUsulan(1);
+    const lama = data.kartu.map((k) => k.usulan.id);
+    expect(lama).toHaveLength(3);
+    const hasil = await simpanPeriksa(1, data.pengumumanId!, INPUT_PERIKSA);
+    expect(hasil.ok).toBe(true);
+    for (const id of lama) expect(await getRepo().usulan.get(id)).toBeNull();
+    await expect(setujuiUsulan(SESI, lama[0], 102000)).rejects.toBeInstanceOf(TidakDitemukan);
+    expect(await harga("Celana chino")).toBe(95000);
+  });
+
+  it("tanggal berlaku sebelum tanggal diumumkan ditolak per kolom", async () => {
+    const pengumumanId = (await getUsulan(1)).pengumumanId!;
+    const hasil = await simpanPeriksa(1, pengumumanId, { ...INPUT_PERIKSA, tglDiumumkan: "2027-02-01" });
+    expect(hasil).toMatchObject({
+      ok: false,
+      errorKolom: { tglBerlaku: "Tanggal berlaku tidak boleh sebelum tanggal diumumkan." },
+    });
+    expect(await simpanPeriksa(1, pengumumanId, { ...INPUT_PERIKSA, tglDiumumkan: "2027-01-01" })).toMatchObject({
+      ok: true,
+    });
   });
 });

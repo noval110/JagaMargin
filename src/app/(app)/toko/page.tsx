@@ -52,7 +52,7 @@ export default async function HalamanToko() {
 
         {data.kartu.length > 0 ? (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5" aria-label="Produk di toko">
-            {data.kartu.map(({ produk, hargaLama, baru }) => (
+            {data.kartu.map(({ produk, hargaLama, baru, berhentiJual }) => (
               <li key={produk.id}>
                 <Kartu className="flex h-full flex-col gap-3 p-3">
                   <IkonProduk gambar={produk.gambar} nama={produk.nama} ukuran="besar" />
@@ -62,8 +62,13 @@ export default async function HalamanToko() {
                       <span className="font-normal text-redup"> (paket isi {produk.isiPaket})</span>
                     )}
                   </p>
-                  <div className="mt-auto">
-                    <LabelHarga harga={produk.harga} hargaLama={hargaLama} baru={baru} />
+                  <div className="mt-auto flex flex-col items-start gap-2">
+                    {berhentiJual && (
+                      <span className="rounded-sm bg-latar px-1.5 py-0.5 text-xs font-semibold text-redup">
+                        Berhenti dijual
+                      </span>
+                    )}
+                    <LabelHarga harga={produk.harga} hargaLama={berhentiJual ? undefined : hargaLama} baru={baru} />
                   </div>
                 </Kartu>
               </li>

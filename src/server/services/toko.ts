@@ -6,6 +6,7 @@ import {
   infoBerlaku,
   pasanganTarif,
   produkTerdampak,
+  samaKategori,
   tarifAnalisis,
 } from "./bersama";
 import { TidakDitemukan, type HasilAksi } from "./galat";
@@ -16,6 +17,8 @@ export interface KartuToko {
   hargaLama?: number;
   /** true kalau harga sekarang hasil persetujuan atas usulan analisis acuan. */
   baru: boolean;
+  /** true kalau produk berhenti dijual lewat persetujuan usulan analisis acuan (label "Berhenti dijual"). */
+  berhentiJual: boolean;
 }
 
 export interface BarisRiwayat {
@@ -42,12 +45,30 @@ export interface DataToko {
   kategori: string | null;
   tglBerlaku: Tanggal | null;
   sudahBerlaku: boolean;
-  /** Produk aktif kategori analisis acuan. Kosong kalau belum ada analisis selesai. */
+  /**
+   * Produk aktif kategori analisis acuan, ditambah produk kategori itu yang berhenti dijual lewat
+   * persetujuan usulan analisis acuan. Kosong kalau belum ada analisis selesai.
+   */
   kartu: KartuToko[];
   /** Produk aktif kategori itu yang masih rugi dengan tarif baru. rugi bernilai positif. */
   masihRugi: Array<{ produk: Produk; harga: number; rugi: number }>;
   /** Urut terbaru dulu. */
   riwayat: BarisRiwayat[];
+}
+
+type BarisRiwayatRepo = Awaited<ReturnType<ReturnType<typeof getRepo>["riwayat"]["listByToko"]>>[number];
+
+/**
+ * Aturan "Ajukan harga lama": baris perubahan (bukan pembatalan), riwayat terakhir produk itu,
+ * dan harga serta isi paket produk sekarang sama dengan hasil baris itu.
+ */
+function bisaDiajukanDari(r: BarisRiwayatRepo, produk: Produk, riwayatTerakhirId: number | undefined): boolean {
+  return (
+    r.persetujuan.keputusan === "setuju" &&
+    riwayatTerakhirId === r.id &&
+    produk.harga === r.hargaBaru &&
+    produk.isiPaket === r.isiPaketBaru
+  );
 }
 
 export async function getToko(tokoId: number): Promise<DataToko> {
@@ -83,7 +104,7 @@ export async function getToko(tokoId: number): Promise<DataToko> {
       waktu: r.waktu,
       jenis,
       menunggu,
-      bisaDiajukan: jenis === "perubahan" && terakhir && !menunggu && produk.harga === r.hargaBaru,
+      bisaDiajukan: !menunggu && bisaDiajukanDari(r, produk, riwayatTerakhir.get(r.produkId)),
     });
   }
 
@@ -95,17 +116,24 @@ export async function getToko(tokoId: number): Promise<DataToko> {
   const pasangan = pasanganTarif(tarif);
   const terdampak = tarif ? produkTerdampak(semuaProduk, tarif.kategori) : [];
 
-  const kartu: KartuToko[] = terdampak.map((produk) => {
-    // Persetujuan yang masih berlaku = riwayat terakhir produk ini berasal dari usulan analisis acuan yang masih disetujui.
+  // Persetujuan yang masih berlaku = riwayat terakhir produk ini berasal dari usulan analisis acuan yang masih disetujui.
+  const persetujuanBerlaku = (produk: Produk) => {
     const r = riwayatRepo.find((x) => x.produkId === produk.id);
-    const berlaku =
-      r &&
+    return r &&
       r.persetujuan.keputusan === "setuju" &&
       r.usulan.analisisId === acuan.analisis.id &&
       r.usulan.status === "disetujui" &&
-      produk.harga === r.hargaBaru;
-    return berlaku ? { produk, hargaLama: r.hargaLama, baru: true } : { produk, baru: false };
-  });
+      produk.harga === r.hargaBaru
+      ? r
+      : null;
+  };
+  const kartu: KartuToko[] = [];
+  for (const produk of tarif ? semuaProduk.filter((p) => samaKategori(p.kategori, tarif.kategori)) : []) {
+    const r = persetujuanBerlaku(produk);
+    const berhentiJual = !produk.aktif && r?.usulan.jenisOpsi === "berhenti_jual";
+    if (!produk.aktif && !berhentiJual) continue;
+    kartu.push(r ? { produk, hargaLama: r.hargaLama, baru: true, berhentiJual } : { produk, baru: false, berhentiJual });
+  }
 
   const masihRugi = pasangan
     ? terdampak
@@ -128,31 +156,43 @@ export async function getToko(tokoId: number): Promise<DataToko> {
 /** Membuat usulan "kembalikan" dari satu baris riwayat. Harga belum berubah sampai usulan disetujui. */
 export async function ajukanHargaLama(tokoId: number, riwayatId: number): Promise<HasilAksi & { usulanId?: number }> {
   const repo = getRepo();
-  const r = (await repo.riwayat.listByToko(tokoId)).find((x) => x.id === riwayatId);
+  const semuaRiwayat = await repo.riwayat.listByToko(tokoId);
+  const r = semuaRiwayat.find((x) => x.id === riwayatId);
   if (!r) throw new TidakDitemukan();
   if (r.persetujuan.keputusan !== "setuju") {
     return { ok: false, error: "Baris pembatalan tidak bisa diajukan lagi." };
   }
   const produk = await repo.produk.get(r.produkId);
   if (!produk || produk.tokoId !== tokoId) throw new TidakDitemukan();
-  if (produk.harga !== r.hargaBaru) {
+  // Urut terbaru dulu, jadi baris pertama produk ini = riwayat terakhirnya.
+  const terakhirId = semuaRiwayat.find((x) => x.produkId === produk.id)?.id;
+  if (!bisaDiajukanDari(r, produk, terakhirId)) {
     return { ok: false, error: "Harga produk sudah berubah lagi sesudah perubahan ini." };
   }
-  const menunggu = (await repo.usulan.listByToko(tokoId)).some(
-    (u) => u.produkId === produk.id && u.jenisOpsi === "kembalikan" && u.status === "menunggu",
-  );
-  if (menunggu) return { ok: false, error: "Harga lama produk ini sudah diajukan dan menunggu persetujuan." };
+  const pesanMenunggu = "Harga lama produk ini sudah diajukan dan menunggu persetujuan.";
+  const adaMenunggu = async () =>
+    (await repo.usulan.listByToko(tokoId)).some(
+      (u) => u.produkId === produk.id && u.jenisOpsi === "kembalikan" && u.status === "menunggu",
+    );
+  if (await adaMenunggu()) return { ok: false, error: pesanMenunggu };
 
-  const usulan = await repo.usulan.tambah({
-    analisisId: null,
-    produkId: produk.id,
-    jenisOpsi: "kembalikan",
-    judul: `Kembalikan harga ${produk.nama.toLowerCase()}`,
-    alasan: "Diajukan dari riwayat harga.",
-    hargaLama: produk.harga,
-    hargaBaru: r.hargaLama,
-    isiPaketLama: produk.isiPaket,
-    isiPaketBaru: r.isiPaketLama,
-  });
+  // Repo menolak usulan kembalikan kedua yang menunggu untuk produk yang sama (dua klik bersamaan).
+  let usulan;
+  try {
+    usulan = await repo.usulan.tambah({
+      analisisId: null,
+      produkId: produk.id,
+      jenisOpsi: "kembalikan",
+      judul: `Kembalikan harga ${produk.nama.toLowerCase()}`,
+      alasan: "Diajukan dari riwayat harga.",
+      hargaLama: produk.harga,
+      hargaBaru: r.hargaLama,
+      isiPaketLama: produk.isiPaket,
+      isiPaketBaru: r.isiPaketLama,
+    });
+  } catch (e) {
+    if (await adaMenunggu()) return { ok: false, error: pesanMenunggu };
+    throw e;
+  }
   return { ok: true, usulanId: usulan.id };
 }

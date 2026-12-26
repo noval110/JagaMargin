@@ -199,13 +199,30 @@ export const skemaPeriksa = z.object({
   tglBerlaku: tanggal("Isi tanggal berlaku."),
   biayaTetap: rupiahNol("Isi biaya proses."),
   batasMaksimal: rupiahNol("Isi batas maksimal.").nullish(),
+}).superRefine((d, ctx) => {
+  // Format "YYYY-MM-DD" sudah dicek, jadi perbandingan string = perbandingan tanggal.
+  if (d.tglDiumumkan && d.tglBerlaku && d.tglBerlaku < d.tglDiumumkan) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["tglBerlaku"],
+      message: "Tanggal berlaku tidak boleh sebelum tanggal diumumkan.",
+    });
+  }
 });
 
 export type InputPeriksa = z.input<typeof skemaPeriksa>;
 
 export type HasilPeriksa =
   | { ok: true; analisisId: number }
-  | { ok: false; errorKolom: Partial<Record<keyof InputPeriksa, string>> };
+  | {
+      ok: false;
+      errorKolom: Partial<Record<keyof InputPeriksa, string>>;
+      /** Pesan untuk seluruh form (bukan satu kolom), misalnya hitungan masih berjalan. */
+      error?: string;
+    };
+
+export const PESAN_MASIH_DIHITUNG =
+  "Pengumuman ini masih dihitung. Tunggu hitungannya selesai sebelum memeriksa ulang.";
 
 /**
  * Menyimpan koreksi seller, menandai pengumuman "diperiksa", membuat analisis, lalu
@@ -223,6 +240,12 @@ export async function simpanPeriksa(
   const cek = skemaPeriksa.safeParse(input);
   if (!cek.success) return { ok: false, errorKolom: errorPerKolom(cek.error) };
   const d = cek.data;
+
+  // Mengubah tarif saat agen masih jalan akan mencampur dua hitungan.
+  const lama = await repo.analisis.terbaruByPengumuman(pengumumanId);
+  if (lama?.status === "berjalan") return { ok: false, errorKolom: {}, error: PESAN_MASIH_DIHITUNG };
+  // Usulan menunggu dari hitungan lama tidak boleh lagi disetujui lewat id sesudah diperiksa ulang.
+  if (lama) await repo.usulan.hapusMenungguByAnalisis(lama.id);
 
   await repo.pengumuman.update(pengumumanId, {
     marketplace: d.marketplace || null,

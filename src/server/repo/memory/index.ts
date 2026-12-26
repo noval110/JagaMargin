@@ -6,8 +6,8 @@
 import { randomBytes } from "node:crypto";
 import { NAMA_FUNGSI, type Persetujuan, type RiwayatHarga, type UsulanHarga } from "@/domain/types";
 import { hashSandi } from "@/server/sandi";
-import type { Repo } from "../contract";
-import { idBaru, type Db } from "./db";
+import { UsulanBasi, type Repo } from "../contract";
+import { idBaru, nonceSesiBaru, type Db } from "./db";
 import { buatDbAwal, isiDataContoh } from "./seed";
 
 declare global {
@@ -42,6 +42,10 @@ function cariUsulan(d: Db, id: number): UsulanHarga {
     d.usulan.find((u) => u.id === id),
     `Usulan ${id} tidak ditemukan`,
   );
+}
+
+function adaKembalikanMenunggu(d: Db, produkId: number): boolean {
+  return d.usulan.some((u) => u.produkId === produkId && u.jenisOpsi === "kembalikan" && u.status === "menunggu");
 }
 
 export function buatRepoMemory(): Repo {
@@ -221,6 +225,9 @@ export function buatRepoMemory(): Repo {
           d.produk.find((p) => p.id === data.produkId),
           `Produk ${data.produkId} tidak ditemukan`,
         );
+        if (data.jenisOpsi === "kembalikan" && adaKembalikanMenunggu(d, data.produkId)) {
+          throw new Error(`Produk ${data.produkId} sudah punya usulan kembalikan yang menunggu`);
+        }
         if (data.analisisId !== null) {
           wajib(
             d.analisis.find((a) => a.id === data.analisisId),
@@ -252,6 +259,9 @@ export function buatRepoMemory(): Repo {
           d.produk.find((x) => x.id === u.produkId),
           `Produk ${u.produkId} tidak ditemukan`,
         );
+        if (p.harga !== u.hargaLama || p.isiPaket !== u.isiPaketLama) {
+          throw new UsulanBasi(usulanId);
+        }
 
         const persetujuan: Persetujuan = {
           id: idBaru(d, "persetujuan"),
@@ -273,7 +283,6 @@ export function buatRepoMemory(): Repo {
         };
         d.aktifSebelum[riwayat.id] = p.aktif;
         u.status = "disetujui";
-        u.hargaBaru = hargaFinal;
         p.harga = hargaFinal;
         p.isiPaket = u.isiPaketBaru;
         if (u.jenisOpsi === "berhenti_jual") p.aktif = false;
@@ -306,6 +315,9 @@ export function buatRepoMemory(): Repo {
         const u = cariUsulan(d, usulanId);
         if (u.status === "menunggu") throw new Error(`Usulan ${usulanId} belum diputuskan`);
         if (u.status === "ditolak") {
+          if (u.jenisOpsi === "kembalikan" && adaKembalikanMenunggu(d, u.produkId)) {
+            throw new Error(`Produk ${u.produkId} sudah punya usulan kembalikan yang menunggu`);
+          }
           u.status = "menunggu";
           return salin(u);
         }
@@ -388,6 +400,7 @@ export function buatRepoMemory(): Repo {
           email,
           passwordHash: hashSandi(randomBytes(24).toString("hex")),
           namaTampil: "Pemilik toko",
+          sesiNonce: nonceSesiBaru(),
         };
         d.toko.push(toko);
         d.akun.push(akun);

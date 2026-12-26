@@ -13,7 +13,7 @@ import type {
   Waktu,
 } from "@/domain/types";
 import { NAMA_FUNGSI } from "@/domain/types";
-import { dbKosong, idBaru, type Db } from "./db";
+import { dbKosong, idBaru, nonceSesiBaru, type Db } from "./db";
 
 export const SEED_EMAIL = "demo@jagamargin.id";
 export const SEED_SANDI = "demo12345";
@@ -305,6 +305,7 @@ export function buatDbAwal(): Db {
     email: SEED_EMAIL,
     passwordHash: hashSandi(SEED_SANDI),
     namaTampil: "Pemilik toko",
+    sesiNonce: nonceSesiBaru(),
   });
   isiDataContoh(db, tokoId);
   return db;

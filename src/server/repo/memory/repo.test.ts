@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { cocokSandi } from "@/server/sandi";
+import { UsulanBasi } from "../contract";
 import { buatRepoMemory, resetDb } from ".";
 import { TERJUAL_CONTOH } from "./seed";
 
@@ -114,7 +115,8 @@ describe("keputusan", () => {
     expect(hasil.persetujuan).toMatchObject({ keputusan: "setuju", hargaFinal: 101000, oleh: "Pemilik toko" });
     expect(hasil.riwayat).toMatchObject({ hargaLama: 95000, hargaBaru: 101000, isiPaketLama: 1, isiPaketBaru: 1 });
     expect((await repo.produk.get(chino.produkId))!.harga).toBe(101000);
-    expect(await repo.usulan.get(chino.id)).toMatchObject({ status: "disetujui", hargaBaru: 101000 });
+    // hargaBaru tetap angka usulan; harga final ada di persetujuan.
+    expect(await repo.usulan.get(chino.id)).toMatchObject({ status: "disetujui", hargaBaru: 102000 });
     const riwayat = await repo.riwayat.listByToko(1);
     expect(riwayat).toHaveLength(1);
     expect(riwayat[0].usulan.id).toBe(chino.id);
@@ -144,6 +146,44 @@ describe("keputusan", () => {
       usulan: await repo.usulan.listByToko(1),
       riwayat: await repo.riwayat.listByToko(1),
     }).toEqual(sebelum);
+  });
+
+  it("setujui usulan basi melempar UsulanBasi tanpa perubahan", async () => {
+    const { chino, kausKaki } = await usulanToko1();
+    const basi = await repo.usulan.tambah({ ...chino, hargaLama: 90000 });
+    const sebelum = { produk: await repo.produk.listByToko(1), riwayat: await repo.riwayat.listByToko(1) };
+    await expect(
+      repo.keputusan.setujui({ usulanId: basi.id, hargaFinal: 101000, oleh: "Pemilik toko", waktu: WAKTU }),
+    ).rejects.toBeInstanceOf(UsulanBasi);
+    const isiBeda = await repo.usulan.tambah({ ...kausKaki, isiPaketLama: 3 });
+    await expect(
+      repo.keputusan.setujui({ usulanId: isiBeda.id, hargaFinal: 36000, oleh: "Pemilik toko", waktu: WAKTU }),
+    ).rejects.toBeInstanceOf(UsulanBasi);
+    expect({ produk: await repo.produk.listByToko(1), riwayat: await repo.riwayat.listByToko(1) }).toEqual(sebelum);
+    expect((await repo.usulan.get(basi.id))!.status).toBe("menunggu");
+  });
+
+  it("paling banyak satu usulan kembalikan menunggu per produk", async () => {
+    const { chino } = await usulanToko1();
+    const data = {
+      analisisId: null,
+      produkId: chino.produkId,
+      jenisOpsi: "kembalikan" as const,
+      judul: "Kembalikan harga celana chino",
+      alasan: "Diajukan dari riwayat harga.",
+      hargaLama: 95000,
+      hargaBaru: 90000,
+      isiPaketLama: 1,
+      isiPaketBaru: 1,
+    };
+    const pertama = await repo.usulan.tambah(data);
+    await expect(repo.usulan.tambah(data)).rejects.toThrow(/kembalikan/);
+    await repo.keputusan.tolak({ usulanId: pertama.id, oleh: "Pemilik toko", waktu: WAKTU });
+    const kedua = await repo.usulan.tambah(data);
+    // Membatalkan penolakan yang pertama akan membuat dua usulan kembalikan menunggu.
+    await expect(repo.keputusan.batalkan({ usulanId: pertama.id, oleh: "Pemilik toko", waktu: WAKTU })).rejects.toThrow();
+    expect((await repo.usulan.get(pertama.id))!.status).toBe("ditolak");
+    expect((await repo.usulan.get(kedua.id))!.status).toBe("menunggu");
   });
 
   it("tolak tidak mengubah harga", async () => {

@@ -5,7 +5,14 @@ import { z } from "zod";
 import { formatPersen } from "@/domain/format";
 import { jedaPemberitahuan } from "@/domain/jeda";
 import { opsiHarga } from "@/domain/opsi";
-import { NAMA_FUNGSI, type NamaFungsi, type Produk, type TarifBiaya, type TarifHitung } from "@/domain/types";
+import {
+  NAMA_FUNGSI,
+  type NamaFungsi,
+  type OpsiHarga,
+  type Produk,
+  type TarifBiaya,
+  type TarifHitung,
+} from "@/domain/types";
 import { hitungUntung } from "@/domain/uang";
 import type {
   AlatAgen,
@@ -39,6 +46,30 @@ const skemaPilihan = z.object({
   alasan: z.string().trim().min(1).max(600),
 });
 const skemaBuatUsulan = z.object({ usulan: z.array(skemaPilihan).max(500) });
+
+type Pilihan = z.infer<typeof skemaPilihan>;
+
+/**
+ * Pilihan AI harus cocok dengan opsi yang dihitung ulang src/domain untuk produk sekarang.
+ * AI tidak dipercaya untuk angka: harga dan isi paket diperiksa terhadap opsi domain.
+ */
+function cocokkanOpsi(u: Pilihan, produk: Produk, opsi: OpsiHarga[]): void {
+  const o = opsi.find((x) => x.jenisOpsi === u.jenisOpsi);
+  if (!o || !o.tersedia) throw new Error(`Opsi ${u.jenisOpsi} tidak tersedia untuk produk ${produk.id}`);
+  if (u.isiPaketBaru !== o.isiPaketBaru) {
+    throw new Error(`Isi paket ${u.isiPaketBaru} tidak sesuai opsi ${u.jenisOpsi} produk ${produk.id}`);
+  }
+  if (u.jenisOpsi === "berhenti_jual") {
+    if (u.hargaBaru !== produk.harga || u.isiPaketBaru !== produk.isiPaket) {
+      throw new Error(`Berhenti jual produk ${produk.id} tidak boleh mengubah harga atau isi paket`);
+    }
+    return;
+  }
+  // Naik harga dan paket boleh dibulatkan ke atas, tidak boleh di bawah harga hasil hitungan.
+  if (u.hargaBaru < o.hargaBaru) {
+    throw new Error(`Harga ${u.hargaBaru} di bawah opsi ${u.jenisOpsi} produk ${produk.id} (${o.hargaBaru})`);
+  }
+}
 const skemaBandingkan = z.object({ produkIds: z.array(z.number().int().positive()).max(500) });
 
 export function buatAlatAgen({ repo, tokoId, analisisId, pengumumanId }: IkatanAlat): AlatAgen {
@@ -173,6 +204,7 @@ export function buatAlatAgen({ repo, tokoId, analisisId, pengumumanId }: IkatanA
       kerjakan<HasilBuatUsulan>("buat_usulan", async () => {
         const { usulan: pilihan } = skemaBuatUsulan.parse(input);
         const terdampak = await terdampakTersimpan();
+        const { pasangan } = await tarifTersimpan();
         const dipakai = new Set<number>();
         const siap = [];
         for (const u of pilihan) {
@@ -183,6 +215,7 @@ export function buatAlatAgen({ repo, tokoId, analisisId, pengumumanId }: IkatanA
           }
           const produk = await repo.produk.get(u.produkId);
           if (!produk || produk.tokoId !== tokoId) throw new Error(`Produk ${u.produkId} bukan milik toko`);
+          cocokkanOpsi(u, produk, opsiHarga(produk, pasangan.lama, pasangan.baru));
           siap.push({ u, produk });
         }
 

@@ -24,6 +24,11 @@ export interface Akun {
   passwordHash: string;
   /** Nama yang tampil di riwayat, misalnya "Pemilik toko". */
   namaTampil: string;
+  /**
+   * String acak yang dibuat sekali saat akun dibuat dan ikut di token sesi. Id akun bisa dipakai
+   * ulang (misalnya repo in-memory sesudah restart), jadi token lama tidak boleh cocok dengan akun baru.
+   */
+  sesiNonce: string;
 }
 
 export interface Produk {

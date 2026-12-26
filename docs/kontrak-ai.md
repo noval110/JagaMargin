@@ -105,6 +105,11 @@ Agen memanggil enam alat, **berurutan**, lalu berhenti sesudah `buat_usulan`:
 - **Backend mencatat setiap panggilan alat ke LOG_AGEN** (status berjalan/selesai/gagal, ringkasan, hasil). AI tidak menulis log sendiri.
 - Alat melempar error kalau dipanggil di luar urutan atau dengan data tidak sah.
 - `PilihanUsulan.hargaBaru` dan `isiPaketBaru` diambil dari salah satu opsi `tersedia: true` di `bandingkan_opsi`. AI palsu memilih opsi dengan `untungBaru` tertinggi.
+- `buat_usulan` menghitung ulang opsi tiap produk dengan `opsiHarga` (`src/domain/opsi.ts`) dari harga produk sekarang dan tarif langkah 1, lalu **menolak seluruh panggilan** (lempar `Error`, tidak ada usulan yang disimpan) kalau satu pilihan tidak cocok:
+  - opsi dengan `jenisOpsi` itu harus `tersedia: true` (jadi `kurangi_promo` selalu ditolak sekarang);
+  - `isiPaketBaru` harus sama dengan opsi;
+  - `naik_harga` dan `paket`: `hargaBaru` ≥ `hargaBaru` opsi (boleh dibulatkan ke atas, tidak boleh lebih murah);
+  - `berhenti_jual`: `hargaBaru` dan `isiPaketBaru` sama dengan harga dan isi paket produk sekarang.
 - Kalau tidak ada produk rugi, tetap panggil `bandingkan_opsi({ produkIds: [] })` dan `buat_usulan({ usulan: [] })`.
 
 ### Melanjutkan dari langkah yang gagal

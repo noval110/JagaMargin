@@ -150,7 +150,7 @@ export async function aksiSimpanPeriksa(
 
   try {
     const hasil = await simpanPeriksa(sesi.tokoId, pengumumanId, input, (tugas) => after(tugas));
-    if (!hasil.ok) return { errorKolom: hasil.errorKolom, nilai };
+    if (!hasil.ok) return { error: hasil.error, errorKolom: hasil.errorKolom, nilai };
   } catch (e) {
     return { error: pesanGalat(e, "Gagal menyimpan hasil periksa"), nilai };
   }

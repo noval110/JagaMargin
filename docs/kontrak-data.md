@@ -38,7 +38,7 @@ Jangan mengubah `contract.ts` tanpa berbicara dengan backend (Rafli). Kalau perl
 | Method | Aturan |
 |---|---|
 | `akun.cariByEmail(email)` | Tidak peduli huruf besar/kecil. |
-| `akun.get(id)`, `toko.get(id)` | |
+| `akun.get(id)`, `toko.get(id)` | Akun wajib membawa `sesiNonce` (lihat AKUN di bawah). |
 | `produk.listByToko(tokoId)` | Urut id naik, termasuk produk tidak aktif. |
 | `produk.get(id)` | |
 | `produk.tambah(data)` | `isiPaket = 1`, `aktif = true`, `gambar` default `null`. |
@@ -55,7 +55,7 @@ Jangan mengubah `contract.ts` tanpa berbicara dengan backend (Rafli). Kalau perl
 | `langkah.update(analisisId, fungsi, patch)` | Ubah `status`; `ringkasan` dan `hasil` hanya kalau dikirim. `waktu = sekarang`. `hasil` disimpan sebagai JSON. |
 | `usulan.listByAnalisis(id)` | Urut id naik. |
 | `usulan.listByToko(tokoId)` | Usulan untuk produk toko itu, termasuk yang `analisisId = null`. Urut `dibuatPada` turun. |
-| `usulan.tambah(data)` | `status = "menunggu"`, `dibuatPada = sekarang`. |
+| `usulan.tambah(data)` | `status = "menunggu"`, `dibuatPada = sekarang`. Gagal kalau `jenisOpsi = "kembalikan"` dan produk itu sudah punya usulan `"kembalikan"` yang `"menunggu"` (paling banyak satu per produk; di database: unique index parsial `(produk_id) WHERE jenis_opsi = 'kembalikan' AND status = 'menunggu'`). |
 | `usulan.hapusMenungguByAnalisis(id)` | Hapus usulan `"menunggu"` milik analisis itu. Usulan yang sudah punya PERSETUJUAN (pernah diputuskan lalu dibatalkan) **tidak** dihapus supaya riwayat tidak putus. |
 | `keputusan.setujui` | Lihat di bawah. |
 | `keputusan.tolak` | Lihat di bawah. |
@@ -70,7 +70,8 @@ Semua method keputusan memvalidasi dulu, baru mengubah. Kalau gagal, **tidak ada
 **`setujui({ usulanId, hargaFinal, oleh, waktu })`**
 
 - Gagal kalau usulan tidak ada, status bukan `"menunggu"`, atau `hargaFinal` bukan bilangan bulat ≥ 0.
-- Usulan: `status = "disetujui"`, `hargaBaru = hargaFinal`.
+- **Usulan basi:** lempar `UsulanBasi` (kelas di `contract.ts`, wajib dipakai supaya service bisa menampilkan "Harga produk sudah berubah sejak usulan ini dibuat.") kalau `produk.harga !== usulan.hargaLama` atau `produk.isiPaket !== usulan.isiPaketLama`. Cek ini di dalam transaksi yang sama, sesudah baris produk dikunci.
+- Usulan: `status = "disetujui"`. **`hargaBaru` tidak diubah** (tetap angka usulan AI); harga yang disetujui hanya disimpan di `PERSETUJUAN.hargaFinal` dan RIWAYAT_HARGA.
 - PERSETUJUAN baru: `keputusan = "setuju"`, `hargaFinal`, `oleh`, `waktu`.
 - RIWAYAT_HARGA baru: harga dan isi paket produk sebelum → sesudah.
 - Produk: `harga = hargaFinal`, `isiPaket = usulan.isiPaketBaru`. `aktif = false` kalau `jenisOpsi = "berhenti_jual"`; `aktif = true` kalau `jenisOpsi = "kembalikan"`.
@@ -83,14 +84,14 @@ Semua method keputusan memvalidasi dulu, baru mengubah. Kalau gagal, **tidak ada
 **`batalkan({ usulanId, oleh, waktu })`** (tombol "Ubah pilihan")
 
 - Usulan `"menunggu"`: gagal.
-- Usulan `"ditolak"`: status kembali `"menunggu"`. Tidak ada baris baru.
+- Usulan `"ditolak"`: status kembali `"menunggu"`. Tidak ada baris baru. Gagal kalau usulan `"kembalikan"` dan produk itu sudah punya usulan `"kembalikan"` lain yang menunggu.
 - Usulan `"disetujui"`:
   - Ambil PERSETUJUAN `"setuju"` terakhir usulan itu dan RIWAYAT_HARGA-nya.
   - Gagal kalau harga atau isi paket produk sekarang berbeda dari `hargaBaru`/`isiPaketBaru` riwayat itu, atau ada RIWAYAT_HARGA lain untuk produk itu sesudahnya.
   - PERSETUJUAN baru `keputusan = "tolak"`, `hargaFinal = harga lama`, `oleh`, `waktu`.
   - RIWAYAT_HARGA baru (pembalikan) yang terhubung ke persetujuan itu: harga/isi paket sekarang → sebelum persetujuan.
   - Produk kembali ke harga, isi paket, dan status aktif sebelum persetujuan.
-  - Usulan `status = "menunggu"`. `hargaBaru` tetap berisi harga final yang tadi disetujui.
+  - Usulan `status = "menunggu"`. `hargaBaru` tidak berubah (tetap angka usulan AI).
 
 Satu usulan bisa punya beberapa PERSETUJUAN (setuju, pembatalan, setuju lagi).
 
@@ -114,7 +115,7 @@ Nama kolom: camelCase di TS menjadi snake_case di database (`tglBerlaku` → `tg
 
 ## Perubahan yang dibutuhkan dari ERD README
 
-- **AKUN (tabel baru):** `id`, `email` (unik, bandingkan tanpa peduli huruf besar), `password_hash` (format `scrypt$<salt>$<hash>`, dibuat `src/server/sandi.ts`), `nama_tampil`, `toko_id` FK ke TOKO.
+- **AKUN (tabel baru):** `id`, `email` (unik, bandingkan tanpa peduli huruf besar), `password_hash` (format `scrypt$<salt>$<hash>`, dibuat `src/server/sandi.ts`), `nama_tampil`, `toko_id` FK ke TOKO, `sesi_nonce` (teks acak minimal 128 bit, mis. 32 karakter hex, dibuat sekali saat akun dibuat, termasuk akun seed dan akun demo). Nonce ikut di token sesi dan dicocokkan setiap request, supaya token lama tidak berlaku untuk akun lain yang mendapat id sama (misalnya sesudah data di-reset). Mengganti nonce = mengeluarkan semua sesi akun itu.
 - **PENGUMUMAN_BIAYA:** tambah `toko_id` FK, `status` (`dibaca` / `diperiksa` / `dihitung`), `sorotan` (JSON, daftar `{ mulai, selesai, kolom }`), `dibuat_pada`. `marketplace`, `tgl_diumumkan`, `tgl_berlaku` boleh null.
 - **TARIF_BIAYA:** `persen_lama`, `persen_baru`, `biaya_tetap`, `batas_maksimal` boleh null.
 - **PRODUK:** tambah `isi_paket` (int, default 1), `gambar` (string, boleh null), `aktif` (bool, default true).

@@ -4,10 +4,10 @@ Acuan untuk layar. UI hanya memanggil `src/server/services/*` (di Server Compone
 
 ## Sesi (`src/server/auth.ts`)
 
-- JWT HS256 (jose) di cookie httpOnly `jm_sesi`, sameSite lax, secure di production, umur 7 hari. Payload `{ akunId, tokoId, namaTampil }`.
+- JWT HS256 (jose) di cookie httpOnly `jm_sesi`, sameSite lax, secure di production, umur 7 hari. Payload `{ akunId, tokoId, namaTampil, sesiNonce }`.
 - Kunci dari `SESSION_SECRET`. Production: wajib ada, minimal 32 karakter. Development: kalau kosong, pakai kunci dev tetap dan menulis peringatan.
 - `buatSesi(akun)`, `hapusSesi()`: hanya di Server Action atau Route Handler.
-- `bacaSesi(): Promise<Sesi | null>`: token sah dan akunnya masih ada (data in-memory hilang saat restart). Di-cache per request.
+- `bacaSesi(): Promise<Sesi | null>`: token sah, akunnya masih ada, dan `sesiNonce` token sama dengan `akun.sesiNonce` (id akun in-memory dipakai ulang sesudah restart; nonce acak per akun mencegah token lama menempel ke akun lain). Di-cache per request.
 - `butuhSesi(): Promise<Sesi>`: `redirect("/masuk")` kalau tidak ada sesi. `src/app/(app)/layout.tsx` sudah memanggilnya, tetapi halaman tetap memanggilnya sendiri untuk mendapat `tokoId`.
 
 ## Aturan keamanan
@@ -48,7 +48,7 @@ Sumber: pengumuman terbaru yang tarifnya tersimpan dan lengkap. Terdampak = prod
   - label: "Belum diperiksa" (dibaca, href periksa); "Sedang dihitung" / "Hitungan berhenti" (diperiksa, href hitung); "N usulan menunggu" (merah), "Tidak ada produk rugi", "Semua usulan sudah diputuskan" (dihitung, href `/usulan`).
 - `bacaPengumuman(tokoId, { teks?, pdf?: { nama, data: Uint8Array } })` → `{ ok: true, pengumumanId } | { ok: false, kode }`, kode: `"kosong" | "bukan_biaya" | "ai_gagal" | "pdf_tidak_valid" | "pdf_terlalu_besar" | "terlalu_panjang"`. Teks maksimal 20.000 karakter (diutamakan kalau keduanya terisi), PDF maksimal 5 MB dan harus diawali `%PDF-`. Bukan biaya / gagal: tidak ada yang disimpan. Sukses: pengumuman status "dibaca" + tarif (hanya kalau kategori terbaca).
 - `getPeriksa(tokoId, id)` → `{ pengumuman, kolom: KolomBacaan, jeda: { hari, memenuhiTigaBulan } | null }`. Sorotan ada di `pengumuman.sorotan`, teks di `pengumuman.isi`.
-- `simpanPeriksa(tokoId, id, input, jadwalkan?)` → `{ ok: true, analisisId } | { ok: false, errorKolom }`. Input sudah berupa angka: `kategori`, `persenBaru` (0–100), `tglBerlaku` ("YYYY-MM-DD" valid), `biayaTetap` (bulat ≥ 0) wajib; `marketplace`, `persenLama`, `tglDiumumkan`, `batasMaksimal` opsional (null). Menyimpan pengumuman + tarif, status "diperiksa", membuat analisis, lalu `jadwalkan(() => jalankanAnalisis(id))`.
+- `simpanPeriksa(tokoId, id, input, jadwalkan?)` → `{ ok: true, analisisId } | { ok: false, errorKolom, error? }`. Input sudah berupa angka: `kategori`, `persenBaru` (0–100), `tglBerlaku` ("YYYY-MM-DD" valid), `biayaTetap` (bulat ≥ 0) wajib; `marketplace`, `persenLama`, `tglDiumumkan`, `batasMaksimal` opsional (null). `tglBerlaku` tidak boleh sebelum `tglDiumumkan` bila keduanya terisi (`errorKolom.tglBerlaku` = "Tanggal berlaku tidak boleh sebelum tanggal diumumkan."). Ditolak dengan `error` (`errorKolom: {}`) kalau analisis terbaru pengumuman itu masih "berjalan". Kalau ada analisis lama, usulan menunggu-nya dibuang (`hapusMenungguByAnalisis`) supaya tidak bisa disetujui lewat id. Lalu menyimpan pengumuman + tarif, status "diperiksa", membuat analisis, dan `jadwalkan(() => jalankanAnalisis(id))`.
 
 ### `analisis.ts`
 - `getAnalisis(tokoId, analisisId)` → `{ analisis, pengumumanId, langkah: LogAgen[6], kategori, tarifLama, tarifBaru, tglBerlaku, produk: [{ produk, batangLama, batangBaru }], jumlahUsulan, langkahGagal: number | null }`. Produk = hasil langkah 3 kalau sudah selesai, kalau belum produk aktif kategori tarif.
@@ -61,16 +61,17 @@ Sumber: pengumuman terbaru yang tarifnya tersimpan dan lengkap. Terdampak = prod
   - `KartuUsulan = { usulan, produk, tarifBaru: TarifHitung | null, batangBaru: Batang | null, untungBaru: number | null, hargaBisaDiubah, keputusan: { keputusan: "setuju" | "tolak", hargaFinal, oleh, waktu } | null }`.
   - Pratinjau harga di klien: `hitungUntung({ harga, modal: produk.modal, isiPaket: usulan.isiPaketBaru }, tarifBaru)`.
   - `hargaBisaDiubah` false untuk `kembalikan` dan `berhenti_jual`. `untungBaru` = 0 untuk `berhenti_jual`.
+  - `usulan.hargaBaru` selalu angka usulan AI (tidak ditimpa saat disetujui). Harga yang disetujui: `keputusan.hargaFinal` (dari persetujuan "setuju" terakhir).
   - `keputusan.oleh/waktu` hanya terisi untuk "setuju" (repo tidak menyimpan jejak tolak yang bisa dibaca); untuk "tolak" `hargaFinal` = harga lama.
   - Kartu: usulan analisis acuan (analisis selesai terbaru dari pengumuman terbaru berstatus "dihitung") + usulan `kembalikan` yang menunggu atau muncul/disetujui sesudah analisis itu.
   - `ringkasanLangkah[].teks`: "Menyimpan tarif baru", "Mengecek jeda: 92 hari", "Menemukan 5 produk terdampak", "Menemukan 3 produk yang rugi", "Membandingkan 4 pilihan per produk", "Menyusun 3 usulan".
-- `setujuiUsulan(sesi, usulanId, hargaFinal)`, `tolakUsulan(sesi, usulanId)`, `ubahPilihan(sesi, usulanId)` → `{ ok: true } | { ok: false, error }`. `oleh` = `sesi.namaTampil`. Harga final bilangan bulat 1–1.000.000.000; untuk `kembalikan`/`berhenti_jual` dipaksa `usulan.hargaBaru`. Harga yang masih rugi tetap boleh.
+- `setujuiUsulan(sesi, usulanId, hargaFinal)`, `tolakUsulan(sesi, usulanId)`, `ubahPilihan(sesi, usulanId)` → `{ ok: true } | { ok: false, error }`. `oleh` = `sesi.namaTampil`. Harga final bilangan bulat 1–1.000.000.000; untuk `kembalikan` dipaksa `usulan.hargaBaru`, untuk `berhenti_jual` dipaksa harga produk sekarang. Harga yang masih rugi tetap boleh. Kalau harga/isi paket produk sekarang ≠ `usulan.hargaLama`/`isiPaketLama` (usulan basi), `setujuiUsulan` mengembalikan `error` "Harga produk sudah berubah sejak usulan ini dibuat." (repo juga menolaknya secara atomik dengan `UsulanBasi`).
 
 ### `toko.ts`
-- `getToko(tokoId)` → `{ jumlahBerubah, kategori, tglBerlaku, sudahBerlaku, kartu: [{ produk, hargaLama?, baru }], masihRugi: [{ produk, harga, rugi }], riwayat: BarisRiwayat[] }`.
-  - kartu: produk aktif kategori analisis acuan; `baru` = harga sekarang hasil persetujuan usulan analisis itu yang masih berlaku.
+- `getToko(tokoId)` → `{ jumlahBerubah, kategori, tglBerlaku, sudahBerlaku, kartu: [{ produk, hargaLama?, baru, berhentiJual }], masihRugi: [{ produk, harga, rugi }], riwayat: BarisRiwayat[] }`.
+  - kartu: produk aktif kategori analisis acuan, ditambah produk kategori itu yang berhenti dijual lewat persetujuan usulan analisis itu (`berhentiJual: true`, label "Berhenti dijual", dihitung di `jumlahBerubah`). `baru` = harga sekarang hasil persetujuan usulan analisis itu yang masih berlaku. `masihRugi` hanya produk aktif.
   - `BarisRiwayat = { id, produk, hargaLama, hargaBaru, isiPaketLama, isiPaketBaru, oleh, waktu, jenis: "perubahan" | "pembatalan", bisaDiajukan, menunggu }`. `bisaDiajukan` → tautan "Ajukan harga lama"; `menunggu` → "Menunggu persetujuan" (ke `/usulan`).
-- `ajukanHargaLama(tokoId, riwayatId)` → `{ ok: true, usulanId } | { ok: false, error }`. Membuat usulan `kembalikan` (judul "Kembalikan harga <nama>", alasan "Diajukan dari riwayat harga."). Ditolak kalau baris pembatalan, harga produk ≠ `riwayat.hargaBaru`, atau sudah ada usulan kembalikan menunggu untuk produk itu.
+- `ajukanHargaLama(tokoId, riwayatId)` → `{ ok: true, usulanId } | { ok: false, error }`. Membuat usulan `kembalikan` (judul "Kembalikan harga <nama>", alasan "Diajukan dari riwayat harga."). Ditolak kalau baris pembatalan, bukan riwayat terakhir produk itu, harga/isi paket produk ≠ `riwayat.hargaBaru`/`isiPaketBaru` (aturan yang sama dengan `bisaDiajukan`), atau sudah ada usulan kembalikan menunggu untuk produk itu (repo juga menolak usulan kembalikan kedua, jadi dua klik bersamaan hanya membuat satu).
 
 ## Server Actions (`src/app/_aksi/`)
 

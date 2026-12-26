@@ -38,7 +38,12 @@ function kunci(): Uint8Array {
 
 /** Membuat token dan menyimpannya di cookie. Hanya di Server Action atau Route Handler. */
 export async function buatSesi(akun: Akun): Promise<void> {
-  const token = await new SignJWT({ akunId: akun.id, tokoId: akun.tokoId, namaTampil: akun.namaTampil })
+  const token = await new SignJWT({
+    akunId: akun.id,
+    tokoId: akun.tokoId,
+    namaTampil: akun.namaTampil,
+    sesiNonce: akun.sesiNonce,
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${UMUR_DETIK}s`)
@@ -59,11 +64,12 @@ export const bacaSesi = cache(async (): Promise<Sesi | null> => {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, kunci(), { algorithms: ["HS256"] });
-    const { akunId, tokoId } = payload;
-    if (typeof akunId !== "number" || typeof tokoId !== "number") return null;
-    // Data in-memory hilang saat server restart, jadi token lama bisa menunjuk akun yang sudah tidak ada.
+    const { akunId, tokoId, sesiNonce } = payload;
+    if (typeof akunId !== "number" || typeof tokoId !== "number" || typeof sesiNonce !== "string") return null;
+    // Data in-memory hilang saat server restart dan id dipakai ulang, jadi token lama bisa menunjuk
+    // akun yang sudah tidak ada atau akun lain dengan id sama; nonce acak membedakannya.
     const akun = await getRepo().akun.get(akunId);
-    if (!akun || akun.tokoId !== tokoId) return null;
+    if (!akun || akun.tokoId !== tokoId || akun.sesiNonce !== sesiNonce) return null;
     return { akunId: akun.id, tokoId: akun.tokoId, namaTampil: akun.namaTampil };
   } catch {
     return null;

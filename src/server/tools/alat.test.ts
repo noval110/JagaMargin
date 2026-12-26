@@ -109,6 +109,53 @@ describe("alat agen", () => {
     expect(await repo.usulan.listByAnalisis(analisisId)).toHaveLength(0);
   });
 
+  it("buat_usulan menolak pilihan yang tidak cocok dengan opsi hasil domain", async () => {
+    const { repo, alat, analisisId } = await siapkan();
+    const produk = await repo.produk.listByToko(1);
+    const chino = produk.find((p) => p.nama === "Celana chino")!;
+    await alat.simpan_tarif();
+    await alat.cek_jeda_pemberitahuan();
+    await alat.ambil_produk_terdampak();
+    await alat.hitung_dampak();
+    await alat.bandingkan_opsi({ produkIds: [chino.id] });
+
+    const dasar = pilihan(chino.id);
+    const salah = [
+      { ...dasar, hargaBaru: 101000 }, // di bawah opsi naik_harga Rp102.000
+      { ...dasar, isiPaketBaru: 2 },
+      { ...dasar, jenisOpsi: "paket" as const, hargaBaru: 285000, isiPaketBaru: 2 },
+      { ...dasar, jenisOpsi: "paket" as const, hargaBaru: 200000, isiPaketBaru: 3 },
+      { ...dasar, jenisOpsi: "kurangi_promo" as const, hargaBaru: 95000 },
+      { ...dasar, jenisOpsi: "berhenti_jual" as const, hargaBaru: 1 },
+    ];
+    for (const u of salah) {
+      await expect(alat.buat_usulan({ usulan: [u] }), JSON.stringify(u)).rejects.toThrow();
+    }
+    expect(await repo.usulan.listByAnalisis(analisisId)).toHaveLength(0);
+  });
+
+  it("buat_usulan menerima naik harga yang dibulatkan ke atas dan berhenti jual dengan harga sekarang", async () => {
+    const { repo, alat } = await siapkan();
+    const produk = await repo.produk.listByToko(1);
+    const chino = produk.find((p) => p.nama === "Celana chino")!;
+    const kaos = produk.find((p) => p.nama === "Kaos polos katun")!;
+    await alat.simpan_tarif();
+    await alat.cek_jeda_pemberitahuan();
+    await alat.ambil_produk_terdampak();
+    await alat.hitung_dampak();
+    await alat.bandingkan_opsi({ produkIds: [chino.id, kaos.id] });
+    const hasil = await alat.buat_usulan({
+      usulan: [
+        { ...pilihan(chino.id), hargaBaru: 103000 },
+        { ...pilihan(kaos.id), jenisOpsi: "berhenti_jual", hargaBaru: kaos.harga, isiPaketBaru: 1 },
+      ],
+    });
+    expect(hasil.usulan.map((u) => [u.jenisOpsi, u.hargaBaru])).toEqual([
+      ["naik_harga", 103000],
+      ["berhenti_jual", kaos.harga],
+    ]);
+  });
+
   it("menolak analisis yang tidak cocok dengan toko", async () => {
     const repo = getRepo();
     const analisis = await repo.analisis.tambah(1, 1);

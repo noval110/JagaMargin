@@ -3,6 +3,7 @@ import type { Keputusan, LogAgen, Produk, Tanggal, TarifHitung, UsulanHarga } fr
 import type { HasilAmbilProduk, HasilBuatUsulan, HasilHitungDampak } from "@/server/ai/contract";
 import type { Sesi } from "@/server/auth";
 import { getRepo } from "@/server/repo";
+import { isUsulanBasi } from "@/server/repo/contract";
 import type { HasilCekJedaLengkap } from "@/server/tools/alat";
 import {
   analisisAcuan,
@@ -33,7 +34,7 @@ export interface KartuUsulan {
   batangBaru: Batang | null;
   /** Untung per pesanan dengan harga baru. 0 untuk "berhenti_jual" (produk tidak dijual lagi). */
   untungBaru: number | null;
-  /** false untuk "kembalikan" dan "berhenti_jual": harga final selalu usulan.hargaBaru. */
+  /** false untuk "kembalikan" (harga final usulan.hargaBaru) dan "berhenti_jual" (harga final = harga produk sekarang). */
   hargaBisaDiubah: boolean;
   /** null kalau masih menunggu. */
   keputusan: KeputusanTerakhir | null;
@@ -124,10 +125,14 @@ export async function getUsulan(tokoId: number): Promise<DataUsulan> {
   const batasWaktu = acuan?.analisis.dibuatPada ?? "";
 
   /** Persetujuan "setuju" terakhir per usulan, dari riwayat (urut terbaru dulu). */
-  const setujuTerakhir = new Map<number, { oleh: string; waktu: string }>();
+  const setujuTerakhir = new Map<number, { hargaFinal: number; oleh: string; waktu: string }>();
   for (const r of riwayat) {
     if (r.persetujuan.keputusan === "setuju" && !setujuTerakhir.has(r.usulan.id)) {
-      setujuTerakhir.set(r.usulan.id, { oleh: r.persetujuan.oleh, waktu: r.persetujuan.waktu });
+      setujuTerakhir.set(r.usulan.id, {
+        hargaFinal: r.persetujuan.hargaFinal,
+        oleh: r.persetujuan.oleh,
+        waktu: r.persetujuan.waktu,
+      });
     }
   }
 
@@ -161,7 +166,13 @@ export async function getUsulan(tokoId: number): Promise<DataUsulan> {
       hargaBisaDiubah: usulan.jenisOpsi !== "kembalikan" && usulan.jenisOpsi !== "berhenti_jual",
       keputusan:
         usulan.status === "disetujui"
-          ? { keputusan: "setuju", hargaFinal: usulan.hargaBaru, oleh: setuju?.oleh ?? null, waktu: setuju?.waktu ?? null }
+          ? {
+              keputusan: "setuju",
+              // usulan.hargaBaru tetap angka AI; harga yang benar-benar disetujui ada di persetujuan.
+              hargaFinal: setuju?.hargaFinal ?? usulan.hargaBaru,
+              oleh: setuju?.oleh ?? null,
+              waktu: setuju?.waktu ?? null,
+            }
           : usulan.status === "ditolak"
             ? { keputusan: "tolak", hargaFinal: usulan.hargaLama, oleh: null, waktu: null }
             : null,
@@ -192,17 +203,28 @@ const skemaHarga = z
 // status berubah di antara keduanya (dua klik bersamaan).
 
 /** Menyetujui usulan. Satu-satunya jalur (bersama ubahPilihan) yang mengubah harga produk. */
+export const PESAN_USULAN_BASI = "Harga produk sudah berubah sejak usulan ini dibuat.";
+
 export async function setujuiUsulan(sesi: Sesi, usulanId: number, hargaFinal: number): Promise<HasilAksi> {
   const repo = getRepo();
-  const { usulan } = await usulanMilik(repo, sesi.tokoId, usulanId);
+  const { usulan, produk } = await usulanMilik(repo, sesi.tokoId, usulanId);
   if (usulan.status !== "menunggu") return { ok: false, error: "Usulan ini sudah diputuskan." };
+  if (produk.harga !== usulan.hargaLama || produk.isiPaket !== usulan.isiPaketLama) {
+    return { ok: false, error: PESAN_USULAN_BASI };
+  }
+  // Berhenti jual tidak mengubah harga, jadi harga final = harga sekarang, bukan angka di usulan.
   const harga =
-    usulan.jenisOpsi === "kembalikan" || usulan.jenisOpsi === "berhenti_jual" ? usulan.hargaBaru : hargaFinal;
+    usulan.jenisOpsi === "berhenti_jual"
+      ? produk.harga
+      : usulan.jenisOpsi === "kembalikan"
+        ? usulan.hargaBaru
+        : hargaFinal;
   const cek = skemaHarga.safeParse(harga);
   if (!cek.success) return { ok: false, error: cek.error.issues[0].message };
   try {
     await repo.keputusan.setujui({ usulanId, hargaFinal: cek.data, oleh: sesi.namaTampil, waktu: sekarangISO() });
   } catch (e) {
+    if (isUsulanBasi(e)) return { ok: false, error: PESAN_USULAN_BASI };
     console.error(`Gagal menyetujui usulan ${usulanId}:`, e);
     return { ok: false, error: "Usulan ini tidak bisa disetujui. Muat ulang halaman lalu coba lagi." };
   }

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type {
   Akun,
   Analisis,
@@ -67,4 +68,9 @@ export function dbKosong(): Db {
 export function idBaru(db: Db, tabel: NamaTabel): number {
   db.seq[tabel] += 1;
   return db.seq[tabel];
+}
+
+/** Nonce sesi akun baru: acak, jadi tidak terulang walau id akun terulang. */
+export function nonceSesiBaru(): string {
+  return randomBytes(16).toString("hex");
 }
