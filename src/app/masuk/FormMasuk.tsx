@@ -1,0 +1,52 @@
+"use client";
+
+import { useActionState } from "react";
+import { Field, Input, KotakPesan, Tombol } from "@/components";
+import { aksiMasuk, type StateMasuk } from "@/app/_aksi/akun";
+import { TombolCobaDemo } from "@/app/_landing/TombolCobaDemo";
+
+const awal: StateMasuk = {};
+
+export function FormMasuk() {
+  const [state, formAction, pending] = useActionState(aksiMasuk, awal);
+  const errEmail = state.errorKolom?.email;
+  const errSandi = state.errorKolom?.sandi;
+
+  return (
+    <div className="mt-6 flex flex-col gap-6">
+      {/* noValidate: pesan kolom kosong datang dari validasi server supaya sama di semua browser. */}
+      <form action={formAction} noValidate className="flex flex-col gap-4">
+        {state.error && <KotakPesan jenis="error">{state.error}</KotakPesan>}
+        <Field label="Email" htmlFor="email" error={errEmail}>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="nama@toko.com"
+            salah={!!errEmail}
+          />
+        </Field>
+        <Field label="Kata sandi" htmlFor="sandi" error={errSandi}>
+          <Input
+            id="sandi"
+            name="sandi"
+            type="password"
+            autoComplete="current-password"
+            salah={!!errSandi}
+          />
+        </Field>
+        <Tombol type="submit" penuh sedangMemproses={pending} teksMemproses="Memproses…" className="mt-2">
+          Masuk
+        </Tombol>
+      </form>
+
+      <hr className="border-garis" />
+
+      <div className="flex flex-col gap-3">
+        <p className="text-[15px] text-redup">Belum punya akun? Lihat dulu dengan toko contoh.</p>
+        <TombolCobaDemo varian="sekunder" penuh />
+      </div>
+    </div>
+  );
+}
