@@ -12,6 +12,12 @@ const PDF_TERLALU_BESAR = {
   pesan: "Ukuran berkas maksimal 5 MB. Tidak ada data yang disimpan.",
 };
 
+// Teks sama dengan PESAN_BACA.pdf_tidak_valid di server; isi berkas tetap dicek ulang di server.
+const BUKAN_PDF = {
+  judul: "Berkas ini bukan PDF.",
+  pesan: "Pilih berkas .pdf yang bisa dibuka. Tidak ada data yang disimpan.",
+};
+
 export function FormTempel() {
   const [state, aksi, memproses] = useActionState<StateBaca, FormData>(aksiBacaPengumuman, {});
   const [teks, setTeks] = useState("");
@@ -38,10 +44,16 @@ export function FormTempel() {
       setPilihan(null);
       return;
     }
-    if (berkas.size > MAKS_PDF) {
+    const galatBerkas =
+      berkas.type !== "application/pdf" && !berkas.name.toLowerCase().endsWith(".pdf")
+        ? BUKAN_PDF
+        : berkas.size > MAKS_PDF
+          ? PDF_TERLALU_BESAR
+          : null;
+    if (galatBerkas) {
       e.target.value = "";
       setPilihan(null);
-      setGalatKlien({ ...PDF_TERLALU_BESAR, state });
+      setGalatKlien({ ...galatBerkas, state });
       return;
     }
     setGalatKlien(null);

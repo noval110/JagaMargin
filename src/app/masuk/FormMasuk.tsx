@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { Field, Input, KotakPesan, Tombol } from "@/components";
+import { useActionState, useRef } from "react";
+import { Field, Input, KotakPesan, Tombol, useFokusKolomSalah } from "@/components";
 import { aksiMasuk, type StateMasuk } from "@/app/_aksi/akun";
 import { TombolCobaDemo } from "@/app/_landing/TombolCobaDemo";
 
@@ -11,11 +11,13 @@ export function FormMasuk() {
   const [state, formAction, pending] = useActionState(aksiMasuk, awal);
   const errEmail = state.errorKolom?.email;
   const errSandi = state.errorKolom?.sandi;
+  const formRef = useRef<HTMLFormElement>(null);
+  useFokusKolomSalah(formRef, state);
 
   return (
     <div className="mt-6 flex flex-col gap-6">
       {/* noValidate: pesan kolom kosong datang dari validasi server supaya sama di semua browser. */}
-      <form action={formAction} noValidate className="flex flex-col gap-4">
+      <form ref={formRef} action={formAction} noValidate className="flex flex-col gap-4">
         {state.error && <KotakPesan jenis="error">{state.error}</KotakPesan>}
         <Field label="Email" htmlFor="email" error={errEmail}>
           <Input

@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { aksiTambahProduk, type StateTambahProduk } from "@/app/_aksi/produk";
-import { Field, Input, KotakPesan, Select, Tombol } from "@/components";
+import { Field, Input, KotakPesan, Select, Tombol, useFokusKolomSalah } from "@/components";
 
 const awal: StateTambahProduk = {};
 const KOSONG = { nama: "", kategori: "", harga: "", modal: "" };
@@ -26,9 +26,11 @@ export function FormTambahProduk({ kategori }: { kategori: string[] }) {
     setSuksesTerlihat(false);
   };
   const err = state.errorKolom ?? {};
+  const formRef = useRef<HTMLFormElement>(null);
+  useFokusKolomSalah(formRef, state);
 
   return (
-    <form action={formAction} noValidate className="mt-4 flex flex-col gap-4">
+    <form ref={formRef} action={formAction} noValidate className="mt-4 flex flex-col gap-4">
       {state.error && <KotakPesan jenis="error">{state.error}</KotakPesan>}
       <Field label="Nama produk" htmlFor="nama" error={err.nama}>
         <Input

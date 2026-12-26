@@ -13,4 +13,5 @@ export { Select } from "./Select";
 export { TextArea } from "./TextArea";
 export { Tombol, kelasTombol, type VarianTombol } from "./Tombol";
 export { TombolLink } from "./TombolLink";
+export { useFokusKolomSalah } from "./useFokusKolomSalah";
 export { Wadah } from "./Wadah";

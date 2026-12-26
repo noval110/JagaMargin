@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { Logo } from "./Logo";
 
 interface AppHeaderProps {
@@ -19,6 +20,18 @@ const MENU = [
 
 export function AppHeader({ namaToko, aksiKeluar }: AppHeaderProps) {
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+
+  // Di HP menu bisa digeser; menu aktif di ujung kanan (Usulan, Toko) jangan sampai terpotong.
+  useEffect(() => {
+    const nav = navRef.current;
+    const aktif = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !aktif || nav.scrollWidth <= nav.clientWidth) return;
+    const kiri = aktif.offsetLeft - nav.offsetLeft;
+    if (kiri < nav.scrollLeft || kiri + aktif.offsetWidth > nav.scrollLeft + nav.clientWidth) {
+      nav.scrollLeft = kiri - (nav.clientWidth - aktif.offsetWidth) / 2;
+    }
+  }, [pathname]);
 
   return (
     <header className="border-b border-garis bg-white">
@@ -27,6 +40,7 @@ export function AppHeader({ namaToko, aksiKeluar }: AppHeaderProps) {
           <Logo href="/ringkasan" />
         </div>
         <nav
+          ref={navRef}
           aria-label="Menu utama"
           className="order-last -mx-5 w-[calc(100%+2.5rem)] overflow-x-auto px-5 pb-2 sm:order-none sm:mx-0 sm:w-auto sm:flex-1 sm:px-0 sm:pb-0"
         >

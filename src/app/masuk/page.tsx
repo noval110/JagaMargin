@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { BatangUntung, Kartu, LegendaBatang, Logo } from "@/components";
+import { cookies } from "next/headers";
+import { BatangUntung, Kartu, KotakPesan, LegendaBatang, Logo } from "@/components";
+import { bacaSesi } from "@/server/auth";
 import { batangContoh } from "@/app/_landing/contoh";
 import { FormMasuk } from "./FormMasuk";
 
@@ -7,7 +9,12 @@ export const metadata: Metadata = {
   title: "Masuk — JagaMargin",
 };
 
-export default function HalamanMasuk() {
+// Nama cookie sesi, sama dengan NAMA_COOKIE di src/server/auth.ts.
+const COOKIE_SESI = "jm_sesi";
+
+export default async function HalamanMasuk() {
+  // Cookie masih ada tetapi tidak sah lagi (kedaluwarsa, atau data demo hilang saat server restart).
+  const sesiHabis = (await cookies()).has(COOKIE_SESI) && !(await bacaSesi());
   const batang = [batangContoh("chino"), batangContoh("topi")];
 
   return (
@@ -38,6 +45,13 @@ export default function HalamanMasuk() {
           <h1 className="font-judul text-[40px] font-bold leading-tight text-hitam">
             Masuk ke tokomu
           </h1>
+          {sesiHabis && (
+            <div className="mt-6">
+              <KotakPesan jenis="info" judul="Sesimu sudah berakhir.">
+                Masuk lagi atau coba demo untuk melanjutkan.
+              </KotakPesan>
+            </div>
+          )}
           <FormMasuk />
         </div>
       </main>

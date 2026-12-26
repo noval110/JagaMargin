@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { aksiSimpanPeriksa, type StatePeriksa } from "@/app/_aksi/pengumuman";
-import { Field, Input, KotakPesan, TombolLink, Tombol } from "@/components";
+import { Field, Input, KotakPesan, TombolLink, Tombol, useFokusKolomSalah } from "@/components";
 import { jedaPemberitahuan } from "@/domain/jeda";
 
 type NamaKolom =
@@ -52,9 +52,11 @@ export function FormPeriksa({ pengumumanId, awal }: { pengumumanId: number; awal
 
   const nilai = (f: NamaKolom) => state.nilai?.[f] ?? awal[f];
   const galat = (f: NamaKolom) => state.errorKolom?.[f];
+  const formRef = useRef<HTMLFormElement>(null);
+  useFokusKolomSalah(formRef, state);
 
   return (
-    <form action={aksi} className="min-w-0 rounded-md border-[1.5px] border-hitam bg-white" noValidate>
+    <form ref={formRef} action={aksi} className="min-w-0 rounded-md border-[1.5px] border-hitam bg-white" noValidate>
       <h2 className="border-b border-garis px-5 py-4 font-judul text-2xl font-bold sm:px-6">Hasil bacaan AI</h2>
       <div className="flex flex-col gap-5 px-5 py-5 sm:px-6">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -104,13 +106,15 @@ export function FormPeriksa({ pengumumanId, awal }: { pengumumanId: number; awal
           ))}
         </div>
 
-        <KotakJeda diumumkan={tglDiumumkan} berlaku={tglBerlaku} />
+        <div aria-live="polite" className="flex flex-col gap-5 empty:hidden">
+          <KotakJeda diumumkan={tglDiumumkan} berlaku={tglBerlaku} />
 
-        {!tglBerlaku && (
-          <div className="rounded-sm bg-[#FFF4C2] px-4 py-3 text-sm text-hitam">
-            Tanggal berlaku tidak ditemukan di pengumuman. AI tidak menebak. Isi tanggalnya sendiri.
-          </div>
-        )}
+          {!tglBerlaku && (
+            <div className="rounded-sm bg-[#FFF4C2] px-4 py-3 text-sm text-hitam">
+              Tanggal berlaku tidak ditemukan di pengumuman. AI tidak menebak. Isi tanggalnya sendiri.
+            </div>
+          )}
+        </div>
 
         {state.error && <KotakPesan jenis="error">{state.error}</KotakPesan>}
 

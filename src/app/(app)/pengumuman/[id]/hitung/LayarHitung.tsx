@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { aksiCobaLagi } from "@/app/_aksi/pengumuman";
-import { BatangUntung, JudulHalaman, LegendaBatang, Tombol, TombolLink } from "@/components";
+import { BatangUntung, JudulHalaman, KotakPesan, LegendaBatang, Tombol, TombolLink } from "@/components";
 import { formatTanggalTanpaTahun } from "@/domain/format";
 import type { LogAgen, NamaFungsi, StatusLangkah } from "@/domain/types";
 import type { DetailAnalisis } from "@/server/services/analisis";
@@ -38,7 +38,7 @@ function KotakStatus({ status }: { status: StatusLangkah }) {
 
 export function LayarHitung({ awal }: { awal: DetailAnalisis }) {
   const [data, setData] = useState(awal);
-  const [galatMuat, setGalatMuat] = useState<string | null>(null);
+  const [galatMuat, setGalatMuat] = useState<"sesi" | "hilang" | null>(null);
   const [galatCoba, setGalatCoba] = useState<string | null>(null);
   const [mencoba, mulaiCoba] = useTransition();
   // Jumlah langkah yang sudah "dimunculkan". Langkah sesudahnya tampil sebagai menunggu.
@@ -63,7 +63,7 @@ export function LayarHitung({ awal }: { awal: DetailAnalisis }) {
           setGalatMuat(null);
           if (baru.analisis.status !== "berjalan") return;
         } else if (res.status === 401 || res.status === 404) {
-          if (!batal) setGalatMuat("Status hitungan tidak bisa dimuat. Muat ulang halaman.");
+          if (!batal) setGalatMuat(res.status === 401 ? "sesi" : "hilang");
           return;
         }
       } catch {
@@ -218,10 +218,21 @@ export function LayarHitung({ awal }: { awal: DetailAnalisis }) {
                 </Tombol>
               </div>
             )}
-            {galatMuat && (
-              <p role="alert" className="rounded-sm bg-merahmuda px-4 py-3 text-sm text-merahtua">
-                {galatMuat}
-              </p>
+            {galatMuat === "sesi" && (
+              <KotakPesan
+                jenis="error"
+                judul="Sesimu sudah berakhir."
+                aksi={
+                  <TombolLink href="/masuk" varian="sekunder">
+                    Masuk lagi
+                  </TombolLink>
+                }
+              >
+                Masuk lagi untuk melihat hitungan ini. Tidak ada harga yang berubah.
+              </KotakPesan>
+            )}
+            {galatMuat === "hilang" && (
+              <KotakPesan jenis="error">Status hitungan tidak bisa dimuat. Muat ulang halaman.</KotakPesan>
             )}
           </div>
         </div>

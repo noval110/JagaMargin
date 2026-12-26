@@ -28,7 +28,7 @@ export function Logo({ ukuran = "normal", href }: LogoProps) {
 
   if (!href) return isi;
   return (
-    <Link href={href} className="inline-flex rounded-sm">
+    <Link href={href} className="inline-flex min-h-11 items-center rounded-sm">
       {isi}
     </Link>
   );

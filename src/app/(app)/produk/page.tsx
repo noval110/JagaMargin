@@ -8,6 +8,9 @@ import { FormTambahProduk } from "./FormTambahProduk";
 
 export const metadata: Metadata = { title: "Produk — JagaMargin" };
 
+// Daftar kategori berasal dari produk yang ada; toko tanpa produk tetap butuh pilihan di form.
+const KATEGORI_BAWAAN = ["Fashion", "Rumah tangga", "Kecantikan", "Alat tulis"];
+
 interface HalamanProdukProps {
   searchParams: Promise<{ kategori?: string | string[] }>;
 }
@@ -98,7 +101,7 @@ export default async function HalamanProduk({ searchParams }: HalamanProdukProps
 
           <Kartu className="p-5 sm:p-6">
             <h2 className="font-judul text-[26px] font-bold leading-tight text-hitam">Tambah produk</h2>
-            <FormTambahProduk kategori={daftar.kategori} />
+            <FormTambahProduk kategori={daftar.kategori.length > 0 ? daftar.kategori : KATEGORI_BAWAAN} />
           </Kartu>
         </div>
       </div>

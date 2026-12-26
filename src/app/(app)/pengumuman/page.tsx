@@ -42,7 +42,7 @@ export default async function HalamanPengumuman() {
                   <li key={p.id} className="py-4">
                     <Link
                       href={p.href}
-                      className="font-semibold text-hitam underline underline-offset-2 hover:no-underline"
+                      className="-my-2.5 inline-flex min-h-11 items-center font-semibold text-hitam underline underline-offset-2 hover:no-underline"
                     >
                       {p.judul}
                     </Link>
