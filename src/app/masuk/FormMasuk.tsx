@@ -15,9 +15,9 @@ export function FormMasuk() {
   useFokusKolomSalah(formRef, state);
 
   return (
-    <div className="mt-6 flex flex-col gap-6">
+    <>
       {/* noValidate: pesan kolom kosong datang dari validasi server supaya sama di semua browser. */}
-      <form ref={formRef} action={formAction} noValidate className="flex flex-col gap-4">
+      <form ref={formRef} action={formAction} noValidate className="flex flex-col gap-4 px-6 pb-7 sm:px-8">
         {state.error && <KotakPesan jenis="error">{state.error}</KotakPesan>}
         <Field label="Email" htmlFor="email" error={errEmail}>
           <Input
@@ -45,12 +45,12 @@ export function FormMasuk() {
         </Tombol>
       </form>
 
-      <hr className="border-garis" />
-
-      <div className="flex flex-col gap-3">
-        <p className="text-[15px] text-redup">Belum punya akun? Lihat dulu dengan toko contoh.</p>
+      <div className="flex flex-col gap-3 border-t border-garis bg-latarkaki px-6 py-6 sm:px-8">
+        <p className="text-[15px] font-semibold text-hitam">
+          Belum punya akun? Lihat dulu dengan toko contoh.
+        </p>
         <TombolCobaDemo varian="sekunder" penuh />
       </div>
-    </div>
+    </>
   );
 }

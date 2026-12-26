@@ -13,7 +13,7 @@ export function SliderUntung() {
   const rugi = hasil.untung < 0;
 
   return (
-    <Kartu tebal className="p-5 sm:p-6">
+    <Kartu tebal className="p-5 shadow-[6px_6px_0_0_#17191F] sm:p-7 sm:shadow-[10px_10px_0_0_#17191F]">
       <div className="flex items-center gap-4">
         <IkonProduk gambar={KAOS.gambar} nama={KAOS.nama} ukuran="sedang" />
         <div className="min-w-0">
