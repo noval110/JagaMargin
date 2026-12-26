@@ -44,14 +44,15 @@ export default async function HalamanPeriksa({ params }: { params: Promise<{ id:
           subjudul="Cocokkan dengan pengumuman aslinya. Angka ini dipakai untuk semua hitungan, jadi betulkan kalau ada yang salah."
         />
         <div className="grid items-start gap-6 lg:grid-cols-2">
-          <Kartu className="flex flex-col">
-            <h2 className="border-b border-garis px-5 py-4 font-judul text-2xl font-bold sm:px-6">
+          <Kartu className="flex min-w-0 flex-col overflow-hidden">
+            <h2 className="border-b border-garis px-5 py-4 font-judul text-[26px] font-bold leading-tight sm:px-6">
               Pengumuman asli
             </h2>
-            <div className="px-5 py-5 sm:px-6">
+            <div className="px-5 py-5 sm:px-6 sm:py-6">
               <TeksSorotan isi={pengumuman.isi} sorotan={pengumuman.sorotan} />
             </div>
-            <p className="border-t border-garis px-5 py-3 text-sm text-redup sm:px-6">
+            <p className="flex items-center gap-2.5 border-t border-garis bg-latarkaki px-5 py-3.5 text-sm text-reduptua sm:px-6">
+              <span aria-hidden="true" className="h-3.5 w-5 shrink-0 rounded-[3px] bg-kuning" />
               Bagian kuning adalah kata yang dipakai AI.
             </p>
           </Kartu>

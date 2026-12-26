@@ -62,49 +62,53 @@ export function FormTempel() {
 
   return (
     <form action={aksi} className="min-w-0">
-      <div className="rounded-md border border-garis bg-white p-5 sm:p-6">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <label htmlFor="teks" className="font-judul text-2xl font-bold">
-            Isi pengumuman
-          </label>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-redup">Coba contoh:</span>
-            {CONTOH.map((c) => (
-              <button
-                key={c.label}
-                type="button"
-                onClick={() => {
-                  setTeks(c.teks);
-                  setGalatKlien(null);
-                }}
-                className="min-h-11 rounded-sm border border-garis bg-white px-3 font-semibold text-hitam hover:border-hitam sm:min-h-9"
-              >
-                {c.label}
-              </button>
-            ))}
+      <div className="overflow-hidden rounded-md border border-garis bg-white">
+        <div className="px-5 pt-5 pb-5 sm:px-6 sm:pt-6">
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <label htmlFor="teks" className="font-judul text-[26px] font-bold leading-tight">
+              Isi pengumuman
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[11.5px] font-medium tracking-[0.06em] text-redup uppercase">
+                Coba contoh:
+              </span>
+              {CONTOH.map((c) => (
+                <button
+                  key={c.label}
+                  type="button"
+                  onClick={() => {
+                    setTeks(c.teks);
+                    setGalatKlien(null);
+                  }}
+                  className="min-h-11 rounded-full border border-garis bg-latarkaki px-3.5 text-sm font-semibold text-hitam transition-colors hover:border-hitam hover:bg-white sm:min-h-9"
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
           </div>
+
+          <TextArea
+            id="teks"
+            name="teks"
+            value={teks}
+            onChange={(e) => setTeks(e.target.value)}
+            placeholder="Tempel pengumuman dari Seller Center, email, atau grup seller"
+            salah={!!galat}
+            aria-describedby={galat ? "teks-error" : undefined}
+            className="h-[300px] resize-y bg-latarkaki! focus:bg-white!"
+          />
+
+          {galat && (
+            <div id="teks-error" className="mt-3">
+              <KotakPesan jenis="error" judul={galat.judul}>
+                {galat.pesan}
+              </KotakPesan>
+            </div>
+          )}
         </div>
 
-        <TextArea
-          id="teks"
-          name="teks"
-          value={teks}
-          onChange={(e) => setTeks(e.target.value)}
-          placeholder="Tempel pengumuman dari Seller Center, email, atau grup seller"
-          salah={!!galat}
-          aria-describedby={galat ? "teks-error" : undefined}
-          className="h-[300px] resize-y"
-        />
-
-        {galat && (
-          <div id="teks-error" className="mt-3">
-            <KotakPesan jenis="error" judul={galat.judul}>
-              {galat.pesan}
-            </KotakPesan>
-          </div>
-        )}
-
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-garis bg-latarkaki px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
             <input
               ref={inputBerkas}
@@ -117,19 +121,19 @@ export function FormTempel() {
             />
             <label
               htmlFor="pdf"
-              className={`${kelasTombol("garis-putus")} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-biru`}
+              className={`${kelasTombol("garis-putus")} w-full cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-biru sm:w-auto`}
             >
               Atau pilih berkas PDF
             </label>
             {namaBerkas && (
-              <span className="flex min-w-0 items-center gap-2 text-sm">
-                <span className="truncate" title={namaBerkas}>
+              <span className="flex min-w-0 max-w-full items-center gap-2 rounded-sm border border-garis bg-white py-0.5 pr-1 pl-3 text-sm">
+                <span className="truncate font-mono text-[13px]" title={namaBerkas}>
                   {namaBerkas}
                 </span>
                 <button
                   type="button"
                   onClick={kosongkanBerkas}
-                  className="min-h-11 shrink-0 px-1 font-semibold underline underline-offset-2 sm:min-h-0"
+                  className="min-h-11 shrink-0 px-2 font-semibold underline underline-offset-2 sm:min-h-9"
                   aria-label={`Hapus pilihan berkas ${namaBerkas}`}
                 >
                   Hapus

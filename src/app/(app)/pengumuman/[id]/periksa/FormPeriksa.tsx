@@ -2,8 +2,9 @@
 
 import { useActionState, useRef, useState } from "react";
 import { aksiSimpanPeriksa, type StatePeriksa } from "@/app/_aksi/pengumuman";
-import { Field, Input, KotakPesan, TombolLink, Tombol, useFokusKolomSalah } from "@/components";
+import { Input, KotakPesan, TombolLink, Tombol, useFokusKolomSalah } from "@/components";
 import { jedaPemberitahuan } from "@/domain/jeda";
+import { KolomBacaan } from "./KolomBacaan";
 
 type NamaKolom =
   | "marketplace"
@@ -35,10 +36,24 @@ function KotakJeda({ diumumkan, berlaku }: { diumumkan: string; berlaku: string 
   if (!POLA_TANGGAL.test(diumumkan) || !POLA_TANGGAL.test(berlaku)) return null;
   const { hari, memenuhiTigaBulan } = jedaPemberitahuan(diumumkan, berlaku);
   if (!Number.isFinite(hari)) return null;
-  return memenuhiTigaBulan ? (
-    <KotakPesan jenis="info">Jeda pemberitahuan {hari} hari, sudah memenuhi batas tiga bulan.</KotakPesan>
-  ) : (
-    <KotakPesan jenis="peringatan">Jeda pemberitahuan {hari} hari, kurang dari tiga bulan.</KotakPesan>
+  return (
+    <p
+      className={`flex items-start gap-3 rounded-sm border-l-4 px-4 py-3.5 text-sm leading-normal ${
+        memenuhiTigaBulan ? "border-birutua bg-birumuda text-birutua" : "border-merahtua bg-merahmuda text-merahtua"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className="-mt-1 shrink-0 font-judul text-[30px] font-bold leading-none tabular-nums"
+      >
+        {hari}
+      </span>
+      <span className="font-medium">
+        {memenuhiTigaBulan
+          ? `Jeda pemberitahuan ${hari} hari, sudah memenuhi batas tiga bulan.`
+          : `Jeda pemberitahuan ${hari} hari, kurang dari tiga bulan.`}
+      </span>
+    </p>
   );
 }
 
@@ -56,12 +71,19 @@ export function FormPeriksa({ pengumumanId, awal }: { pengumumanId: number; awal
   useFokusKolomSalah(formRef, state);
 
   return (
-    <form ref={formRef} action={aksi} className="min-w-0 rounded-md border-[1.5px] border-hitam bg-white" noValidate>
-      <h2 className="border-b border-garis px-5 py-4 font-judul text-2xl font-bold sm:px-6">Hasil bacaan AI</h2>
-      <div className="flex flex-col gap-5 px-5 py-5 sm:px-6">
+    <form
+      ref={formRef}
+      action={aksi}
+      className="min-w-0 overflow-hidden rounded-md border-[1.5px] border-hitam bg-white"
+      noValidate
+    >
+      <h2 className="border-b border-garis px-5 py-4 font-judul text-[26px] font-bold leading-tight sm:px-6">
+        Hasil bacaan AI
+      </h2>
+      <div className="flex flex-col gap-5 px-5 py-5 sm:px-6 sm:py-6">
         <div className="grid gap-4 sm:grid-cols-2">
           {KOLOM_TEKS.map((k) => (
-            <Field key={k.nama} label={k.label} htmlFor={k.nama} error={galat(k.nama)}>
+            <KolomBacaan key={k.nama} label={k.label} htmlFor={k.nama} error={galat(k.nama)}>
               <Input
                 id={k.nama}
                 name={k.nama}
@@ -70,9 +92,9 @@ export function FormPeriksa({ pengumumanId, awal }: { pengumumanId: number; awal
                 placeholder="Tidak disebutkan"
                 salah={!!galat(k.nama)}
               />
-            </Field>
+            </KolomBacaan>
           ))}
-          <Field label="Tanggal diumumkan" htmlFor="tglDiumumkan" error={galat("tglDiumumkan")}>
+          <KolomBacaan label="Tanggal diumumkan" htmlFor="tglDiumumkan" error={galat("tglDiumumkan")}>
             <Input
               id="tglDiumumkan"
               name="tglDiumumkan"
@@ -81,8 +103,8 @@ export function FormPeriksa({ pengumumanId, awal }: { pengumumanId: number; awal
               onChange={(e) => setTglDiumumkan(e.target.value)}
               salah={!!galat("tglDiumumkan")}
             />
-          </Field>
-          <Field label="Tanggal berlaku" htmlFor="tglBerlaku" error={galat("tglBerlaku")}>
+          </KolomBacaan>
+          <KolomBacaan label="Tanggal berlaku" htmlFor="tglBerlaku" error={galat("tglBerlaku")}>
             <Input
               id="tglBerlaku"
               name="tglBerlaku"
@@ -91,9 +113,9 @@ export function FormPeriksa({ pengumumanId, awal }: { pengumumanId: number; awal
               onChange={(e) => setTglBerlaku(e.target.value)}
               salah={!!galat("tglBerlaku")}
             />
-          </Field>
+          </KolomBacaan>
           {KOLOM_RUPIAH.map((k) => (
-            <Field key={k.nama} label={k.label} htmlFor={k.nama} error={galat(k.nama)}>
+            <KolomBacaan key={k.nama} label={k.label} htmlFor={k.nama} error={galat(k.nama)}>
               <Input
                 id={k.nama}
                 name={k.nama}
@@ -102,7 +124,7 @@ export function FormPeriksa({ pengumumanId, awal }: { pengumumanId: number; awal
                 placeholder="Tidak disebutkan"
                 salah={!!galat(k.nama)}
               />
-            </Field>
+            </KolomBacaan>
           ))}
         </div>
 
@@ -110,22 +132,23 @@ export function FormPeriksa({ pengumumanId, awal }: { pengumumanId: number; awal
           <KotakJeda diumumkan={tglDiumumkan} berlaku={tglBerlaku} />
 
           {!tglBerlaku && (
-            <div className="rounded-sm bg-[#FFF4C2] px-4 py-3 text-sm text-hitam">
+            <p className="rounded-sm border-l-4 border-kuning bg-[#FFF4C2] px-4 py-3.5 text-sm font-medium leading-normal text-hitam">
               Tanggal berlaku tidak ditemukan di pengumuman. AI tidak menebak. Isi tanggalnya sendiri.
-            </div>
+            </p>
           )}
         </div>
 
         {state.error && <KotakPesan jenis="error">{state.error}</KotakPesan>}
 
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Tombol type="submit" sedangMemproses={memproses} teksMemproses="Menyimpan…">
-            Sudah benar, hitung dampaknya
-          </Tombol>
-          <TombolLink href="/pengumuman" varian="sekunder">
-            Kembali
-          </TombolLink>
-        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-garis bg-latarkaki px-5 py-4 sm:flex-row sm:px-6">
+        <Tombol type="submit" sedangMemproses={memproses} teksMemproses="Menyimpan…">
+          Sudah benar, hitung dampaknya
+        </Tombol>
+        <TombolLink href="/pengumuman" varian="sekunder">
+          Kembali
+        </TombolLink>
       </div>
     </form>
   );

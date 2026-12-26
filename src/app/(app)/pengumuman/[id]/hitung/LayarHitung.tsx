@@ -27,14 +27,22 @@ const TEKS_STATUS: Record<StatusLangkah, string> = {
   berjalan: "sedang berjalan",
 };
 
-function KotakStatus({ status }: { status: StatusLangkah }) {
+/** Penanda bernomor, sejalan dengan PanelLangkah di layar usulan. */
+function PenandaLangkah({ status, nomor }: { status: StatusLangkah; nomor: number }) {
   const kelas = {
-    selesai: "bg-kuning",
-    gagal: "bg-oranye",
-    menunggu: "border-2 border-dashed border-abu",
-    berjalan: "bg-kuning motion-safe:animate-pulse",
+    selesai: "bg-kuning text-hitam",
+    gagal: "bg-oranye text-hitam",
+    menunggu: "border-2 border-dashed border-abu bg-hitam text-abu",
+    berjalan: "border-2 border-kuning bg-hitam text-kuning motion-safe:animate-pulse",
   }[status];
-  return <span aria-hidden="true" className={`mt-0.5 block size-5 shrink-0 rounded-[3px] ${kelas}`} />;
+  return (
+    <span
+      aria-hidden="true"
+      className={`relative flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold ${kelas}`}
+    >
+      {nomor}
+    </span>
+  );
 }
 
 export function LayarHitung({ awal }: { awal: DetailAnalisis }) {
@@ -152,50 +160,70 @@ export function LayarHitung({ awal }: { awal: DetailAnalisis }) {
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <div data-gelap className="rounded-md bg-hitam px-5 py-2 text-white sm:px-6">
-            <ol>
-              {LANGKAH.map((def, i) => {
-                const status = statusTampil(i);
-                const redup = tampilGagal && nGagal !== null && i + 1 > nGagal;
-                const ringkasan = status === "gagal" ? "Gagal" : status === "selesai" ? langkah[i]?.ringkasan : null;
-                return (
-                  <li
-                    key={def.fungsi}
-                    className={`grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-white/10 py-4 last:border-b-0 sm:grid-cols-[auto_minmax(0,1fr)_auto] ${
-                      redup ? "opacity-45" : ""
-                    }`}
-                  >
-                    <KotakStatus status={status} />
-                    <div className="min-w-0">
-                      <p className="font-semibold">
-                        {def.judul}
-                        <span className="sr-only">, {TEKS_STATUS[status]}</span>
-                      </p>
-                      <p className="font-mono text-sm break-all text-abu">{def.fungsi}</p>
-                    </div>
-                    {ringkasan && (
-                      <p
-                        className={`col-start-2 text-sm font-semibold sm:col-start-3 sm:text-right ${
-                          status === "gagal" ? "text-oranye" : "text-kuning"
-                        }`}
-                      >
-                        {ringkasan}
-                      </p>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
+        <div data-gelap className="min-w-0 rounded-md bg-hitam p-5 text-white sm:p-7">
+          <div className="mb-5 flex items-center justify-between gap-3" aria-hidden="true">
+            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
+              <span
+                className={`block h-full transition-[width] duration-300 ${tampilGagal ? "bg-oranye" : "bg-kuning"}`}
+                style={{ width: `${(jumlahSelesai / LANGKAH.length) * 100}%` }}
+              />
+            </span>
+            <span className="font-mono text-xs font-medium tracking-[0.06em] text-pucat tabular-nums">
+              {jumlahSelesai}/{LANGKAH.length}
+            </span>
           </div>
 
-          <div aria-live="polite" className="flex flex-col gap-3">
+          <ol>
+            {LANGKAH.map((def, i) => {
+              const status = statusTampil(i);
+              const redup = tampilGagal && nGagal !== null && i + 1 > nGagal;
+              const ringkasan = status === "gagal" ? "Gagal" : status === "selesai" ? langkah[i]?.ringkasan : null;
+              const terakhir = i === LANGKAH.length - 1;
+              return (
+                <li
+                  key={def.fungsi}
+                  className={`relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-1 pb-5 last:pb-0 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4 ${
+                    redup ? "opacity-45" : ""
+                  }`}
+                >
+                  {!terakhir && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-8 bottom-1 left-[13px] w-px ${status === "selesai" ? "bg-kuning/60" : "bg-white/20"}`}
+                    />
+                  )}
+                  <PenandaLangkah status={status} nomor={i + 1} />
+                  <div className="min-w-0 pt-0.5">
+                    <p className={`text-[15px] leading-snug ${status === "menunggu" ? "text-pucat" : "font-semibold text-white"}`}>
+                      {def.judul}
+                      <span className="sr-only">, {TEKS_STATUS[status]}</span>
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs break-all text-pucat/80">{def.fungsi}</p>
+                  </div>
+                  {ringkasan && (
+                    <p
+                      className={`col-start-2 text-sm font-semibold leading-snug sm:col-start-3 sm:max-w-[220px] sm:pt-1 sm:text-right ${
+                        status === "gagal" ? "text-oranye" : "text-kuning"
+                      }`}
+                    >
+                      {ringkasan}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+
+          <div
+            aria-live="polite"
+            className="flex flex-col gap-3 [&:has(>:not(.sr-only))]:mt-6 [&_:focus-visible]:outline-hitam"
+          >
             <p className="sr-only">
               {tampilGagal || tampilSelesai ? judul : `${jumlahSelesai} dari 6 langkah selesai.`}
             </p>
             {tampilSelesai && (
-              <div className="flex flex-col gap-3 rounded-sm bg-kuning px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-sm">
+              <div className="flex flex-col gap-3 rounded-sm bg-kuning px-4 py-4 text-hitam sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-sm leading-normal">
                   <p className="font-semibold">AI berhenti di sini.</p>
                   <p className="mt-0.5">
                     {data.jumlahUsulan > 0
@@ -204,15 +232,19 @@ export function LayarHitung({ awal }: { awal: DetailAnalisis }) {
                   </p>
                 </div>
                 {data.jumlahUsulan > 0 ? (
-                  <TombolLink href="/usulan">Lihat {data.jumlahUsulan} usulan</TombolLink>
+                  <TombolLink href="/usulan" className="shrink-0">
+                    Lihat {data.jumlahUsulan} usulan
+                  </TombolLink>
                 ) : (
-                  <TombolLink href="/ringkasan">Kembali ke ringkasan</TombolLink>
+                  <TombolLink href="/ringkasan" className="shrink-0">
+                    Kembali ke ringkasan
+                  </TombolLink>
                 )}
               </div>
             )}
             {tampilGagal && nGagal !== null && (
               <div className="flex flex-col gap-3 rounded-sm bg-merahmuda px-4 py-4 text-merahtua sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-sm">
+                <div className="text-sm leading-normal">
                   <p className="font-semibold">AI tidak menjawab.</p>
                   <p className="mt-0.5">
                     {nGagal > 1
@@ -221,7 +253,13 @@ export function LayarHitung({ awal }: { awal: DetailAnalisis }) {
                   </p>
                   {galatCoba && <p className="mt-1 font-semibold">{galatCoba}</p>}
                 </div>
-                <Tombol varian="bahaya" className="shrink-0 whitespace-nowrap" onClick={cobaLagi} sedangMemproses={mencoba} teksMemproses="Mengulang…">
+                <Tombol
+                  varian="bahaya"
+                  className="shrink-0 whitespace-nowrap"
+                  onClick={cobaLagi}
+                  sedangMemproses={mencoba}
+                  teksMemproses="Mengulang…"
+                >
                   Coba lagi langkah {nGagal}
                 </Tombol>
               </div>
@@ -245,35 +283,37 @@ export function LayarHitung({ awal }: { awal: DetailAnalisis }) {
           </div>
         </div>
 
-        <section className="min-w-0 rounded-md border border-garis bg-white px-5 py-5 sm:px-6">
-          <h2 className="font-judul text-2xl font-bold">
+        <section className="min-w-0 overflow-hidden rounded-md border border-garis bg-white">
+          <h2 className="border-b border-garis px-5 py-4 font-judul text-[26px] font-bold leading-tight sm:px-6">
             {dampakTampil
               ? data.tglBerlaku
                 ? `Untung mulai ${formatTanggalTanpaTahun(data.tglBerlaku)}`
                 : "Untung dengan tarif baru"
               : "Untung sekarang"}
           </h2>
-          {data.produk.length === 0 ? (
-            <p className="mt-4 text-sm text-redup">Belum ada produk terdampak.</p>
-          ) : (
-            <ul className="mt-5 flex flex-col gap-5">
-              {data.produk.map(({ produk, batangLama, batangBaru }) => {
-                const b = dampakTampil ? batangBaru : batangLama;
-                return (
-                  <li key={produk.id}>
-                    {b ? (
-                      <BatangUntung nama={produk.nama} {...b} />
-                    ) : (
-                      <p className="text-sm">
-                        {produk.nama}: <span className="text-redup">tarif belum lengkap</span>
-                      </p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <div className="mt-6 border-t border-garis pt-4">
+          <div className="px-5 py-5 sm:px-6">
+            {data.produk.length === 0 ? (
+              <p className="text-sm text-redup">Belum ada produk terdampak.</p>
+            ) : (
+              <ul className="flex flex-col gap-5">
+                {data.produk.map(({ produk, batangLama, batangBaru }) => {
+                  const b = dampakTampil ? batangBaru : batangLama;
+                  return (
+                    <li key={produk.id}>
+                      {b ? (
+                        <BatangUntung nama={produk.nama} {...b} />
+                      ) : (
+                        <p className="text-sm">
+                          {produk.nama}: <span className="text-redup">tarif belum lengkap</span>
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+          <div className="border-t border-garis bg-latarkaki px-5 py-4 sm:px-6">
             <LegendaBatang />
           </div>
         </section>

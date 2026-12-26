@@ -34,7 +34,7 @@ function rentangParagraf(isi: string): Rentang[] {
 export function TeksSorotan({ isi, sorotan }: { isi: string; sorotan: Sorotan[] }) {
   const tanda = gabungRentang(sorotan, isi.length);
   return (
-    <div className="flex flex-col gap-4 leading-relaxed whitespace-pre-line">
+    <div className="flex flex-col gap-4 text-[16px] leading-[1.75] whitespace-pre-line text-hitam">
       {rentangParagraf(isi).map(([a, b]) => {
         const bagian: React.ReactNode[] = [];
         let pos = a;
@@ -44,7 +44,10 @@ export function TeksSorotan({ isi, sorotan }: { isi: string; sorotan: Sorotan[] 
           if (e <= s) continue;
           if (s > pos) bagian.push(isi.slice(pos, s));
           bagian.push(
-            <mark key={s} className="rounded-[2px] bg-kuning px-0.5 text-hitam">
+            <mark
+              key={s}
+              className="rounded-[3px] bg-kuning px-1 py-px font-semibold text-hitam [box-decoration-break:clone]"
+            >
               {isi.slice(s, e)}
             </mark>,
           );
