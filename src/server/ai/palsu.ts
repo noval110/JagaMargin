@@ -47,6 +47,12 @@ const BUKAN_KATEGORI = new Set([
   "yang",
   "mulai",
   "menjadi",
+  "di",
+  "pada",
+  "untuk",
+  "dan",
+  "ke",
+  "sebesar",
 ]);
 
 /**

@@ -17,15 +17,17 @@ JagaMargin membantu seller kecil di marketplace supaya tidak jualan rugi saat bi
 
 Centang fitur yang sudah berjalan di aplikasi, bukan yang baru direncanakan.
 
-- [ ] Membaca pengumuman biaya dan mengambil tarif, kategori, serta tanggal berlakunya
-- [ ] Meminta seller memeriksa dan membetulkan hasil bacaan AI
-- [ ] Mengecek jeda antara tanggal pengumuman dan tanggal berlaku
-- [ ] Menghitung untung tiap produk sebelum dan sesudah biaya berubah
-- [ ] Membandingkan pilihan: naik harga, jual paket, kurangi promo, atau berhenti jual
-- [ ] Mengirim usulan ke seller untuk disetujui, diubah, atau ditolak
-- [ ] Mengubah harga di toko simulasi setelah disetujui dan mencatat riwayatnya
-- [ ] Mengembalikan harga lama, juga dengan persetujuan seller
-- [ ] Menampilkan setiap langkah kerja AI
+Saat ini AI dan database masih diganti AI palsu dan penyimpanan di memori, lewat kontrak di `docs/kontrak-ai.md` dan `docs/kontrak-data.md`. Data kembali ke contoh awal setiap server dijalankan ulang.
+
+- [x] Membaca pengumuman biaya dan mengambil tarif, kategori, serta tanggal berlakunya
+- [x] Meminta seller memeriksa dan membetulkan hasil bacaan AI
+- [x] Mengecek jeda antara tanggal pengumuman dan tanggal berlaku
+- [x] Menghitung untung tiap produk sebelum dan sesudah biaya berubah
+- [x] Membandingkan pilihan: naik harga, jual paket, kurangi promo, atau berhenti jual (kurangi promo masih ditampilkan sebagai belum tersedia)
+- [x] Mengirim usulan ke seller untuk disetujui, diubah, atau ditolak
+- [x] Mengubah harga di toko simulasi setelah disetujui dan mencatat riwayatnya
+- [x] Mengembalikan harga lama, juga dengan persetujuan seller
+- [x] Menampilkan setiap langkah kerja AI
 
 ### Cara kerja
 
@@ -153,8 +155,8 @@ erDiagram
 
 ## Teknologi
 
-- **Frontend:** `[isi]`
-- **Backend:** `[isi]`
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4
+- **Backend:** Next.js Server Actions dan route handler, Zod untuk validasi, jose untuk sesi login; test dengan Vitest dan Playwright
 - **Database:** `[isi: database relasional, misalnya PostgreSQL]`
 - **Model AI:** `[isi: nama model dan penyedianya]`
 - **Deployment:** `[isi]`
@@ -162,7 +164,7 @@ erDiagram
 ## Kebutuhan sistem
 
 - Git
-- `[isi: bahasa pemrograman dan versinya]`
+- Node.js 20.9 atau lebih baru, dengan npm
 - `[isi: database dan versinya]`
 - API key untuk model AI
 
@@ -197,10 +199,12 @@ SESSION_SECRET=
    cp .env.example .env
    ```
 
-3. Pasang dependensi: `[isi perintahnya]`
-4. Buat tabel dan isi data contoh: `[isi perintahnya]`
-5. Jalankan aplikasi: `[isi perintahnya]`
-6. Buka `[isi: alamat lokal]`
+3. Pasang dependensi: `npm install`
+4. Buat tabel dan isi data contoh: `[isi perintahnya]` (selama masih memakai penyimpanan di memori, data contoh dimuat otomatis)
+5. Jalankan aplikasi: `npm run dev`
+6. Buka http://localhost:3000
+
+Perintah lain: `npm test` (unit test), `npm run test:e2e` (Playwright; pertama kali jalankan `npx playwright install chromium`), `npm run typecheck`, `npm run lint`, `npm run build`.
 
 ## Contoh penggunaan
 
@@ -222,8 +226,8 @@ SESSION_SECRET=
 
 Akun ini khusus untuk mencoba aplikasi dan hanya berisi data contoh.
 
-- **Email:** `[isi]`
-- **Kata sandi:** `[isi: jangan pakai kata sandi akun pribadi]`
+- **Email:** `demo@jagamargin.id`
+- **Kata sandi:** `demo12345`
 
 ## Lisensi dan ucapan terima kasih
 

@@ -66,6 +66,22 @@ describe("bacaPengumuman", () => {
     });
   });
 
+  it("contoh di README: kata depan sesudah kategori tidak ikut terbaca", async () => {
+    const teks =
+      "Mulai 1 Januari 2027, biaya administrasi kategori Fashion di\nMarketplace A berubah dari 8% menjadi 15% dari harga jual.\nBiaya proses pesanan tetap Rp1.250 per pesanan.\nDiumumkan 1 Oktober 2026.";
+    const h = await ai.bacaPengumuman({ teks });
+    expect(h.kolom).toEqual({
+      marketplace: "Marketplace A",
+      kategori: "Fashion",
+      persenLama: 8,
+      persenBaru: 15,
+      tglDiumumkan: "2026-10-01",
+      tglBerlaku: "2027-01-01",
+      biayaTetap: 1250,
+      batasMaksimal: null,
+    });
+  });
+
   it("PDF tanpa teks dibaca sebagai contoh Lengkap", async () => {
     const h = await ai.bacaPengumuman({ pdf: { nama: "a.pdf", data: new Uint8Array([1]) } });
     expect(h.teks).toBe(TEKS_CONTOH.lengkap);
