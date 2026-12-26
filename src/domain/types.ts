@@ -58,6 +58,8 @@ export interface PengumumanBiaya {
   tglDiumumkan: Tanggal | null;
   tglBerlaku: Tanggal | null;
   status: StatusPengumuman;
+  /** Bagian teks yang dipakai AI saat membaca, untuk diberi warna kuning di layar periksa. */
+  sorotan: Sorotan[];
   dibuatPada: Waktu;
 }
 
