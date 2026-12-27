@@ -69,9 +69,9 @@ Batang harus punya teks alternatif untuk pembaca layar, misalnya "Celana chino: 
 
 Ikon label harga hitam (persegi dengan sudut kanan atas terpotong, garis kuning pendek di dalamnya) + teks "JagaMargin" Barlow Condensed tebal.
 
-### 3.3 Ikon produk
+### 3.3 Foto produk
 
-Ilustrasi datar sederhana (SVG) di kotak abu muda hangat `#ECEAE3`: celana (cokelat `#8B7355`), kaus kaki (tiga kaus kaki: hitam, abu biru, biru), kaos (putih dengan garis abu), kemeja flanel (merah kotak-kotak), topi (hijau `#3F7A5C`), botol minum (teal), sabun (merah muda), buku catatan (biru). Kunci ikon disimpan di `produk.gambar`. Produk tanpa ikon: kotak abu dengan huruf awal nama.
+Foto produk asli (bebas lisensi, dari Wikimedia Commons; sumber dan lisensi tiap foto di README) di `public/produk/<kunci>.jpg`, dipotong memenuhi kotak abu muda hangat `#ECEAE3` (`object-cover`): kecil 52px, sedang 72px, besar 4:3 selebar kartu. Kunci foto disimpan di `produk.gambar` (misal `celana`, `kotakmakan`). Produk tanpa foto atau dengan kunci yang tidak dikenal: kotak abu dengan huruf awal nama.
 
 ## 4. Kerangka aplikasi
 
