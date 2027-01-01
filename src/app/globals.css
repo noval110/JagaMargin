@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --color-kuning: #ffd21f;
+  --color-abu: #a9afba;
+  --color-biru: #1f4fd8;
+  --color-merah: #b42318;
+  --color-hitam: #17191f;
+  --color-latar: #f4f3ee;
+  --color-garis: #e4e2da;
+  --color-redup: #5e5b52;
+  /* Teks sekunder yang lebih panjang (alasan, subjudul). */
+  --color-reduptua: #4a473f;
+  /* Teks di latar hitam (menu tidak aktif, nama fungsi AI). */
+  --color-pucat: #d6d3c8;
+  /* Kaki kartu (baris aksi). */
+  --color-latarkaki: #faf9f5;
+  --color-merahmuda: #fbe5df;
+  --color-birumuda: #e6ecfb;
+  --color-merahtua: #7a1f0a;
+  --color-birutua: #1a2f6b;
+  --color-oranye: #ff8a5b;
+  /* Kotak latar ikon produk (spec 3.3). */
+  --color-abumuda: #eceae3;
+  /* Border input; lebih gelap dari --color-garis supaya batas field terlihat. */
+  --color-batas: #9ca3af;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+}
+
+/* Variabel font diisi next/font di layout.tsx, jadi harus inline. */
+@theme inline {
+  --font-judul: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-plus-jakarta-sans), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-hitam);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-biru);
+    outline-offset: 2px;
+  }
+
+  /* Biru tidak cukup kontras di latar hitam; tandai wadah gelap dengan data-gelap. */
+  [data-gelap] :focus-visible {
+    outline-color: var(--color-kuning);
+  }
+}
+
+/* Rugi digambar bergaris miring supaya terbaca tanpa warna. */
+@utility pola-rugi {
+  background-color: #b42318;
+  background-image: repeating-linear-gradient(45deg, #b42318 0 5px, #d9473b 5px 10px);
+}

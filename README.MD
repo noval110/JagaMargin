@@ -17,15 +17,17 @@ JagaMargin membantu seller kecil di marketplace supaya tidak jualan rugi saat bi
 
 Centang fitur yang sudah berjalan di aplikasi, bukan yang baru direncanakan.
 
-- [ ] Membaca pengumuman biaya dan mengambil tarif, kategori, serta tanggal berlakunya
-- [ ] Meminta seller memeriksa dan membetulkan hasil bacaan AI
-- [ ] Mengecek jeda antara tanggal pengumuman dan tanggal berlaku
-- [ ] Menghitung untung tiap produk sebelum dan sesudah biaya berubah
-- [ ] Membandingkan pilihan: naik harga, jual paket, kurangi promo, atau berhenti jual
-- [ ] Mengirim usulan ke seller untuk disetujui, diubah, atau ditolak
-- [ ] Mengubah harga di toko simulasi setelah disetujui dan mencatat riwayatnya
-- [ ] Mengembalikan harga lama, juga dengan persetujuan seller
-- [ ] Menampilkan setiap langkah kerja AI
+Saat ini AI dan database masih diganti AI palsu dan penyimpanan di memori, lewat kontrak di `docs/kontrak-ai.md` dan `docs/kontrak-data.md`. Data kembali ke contoh awal setiap server dijalankan ulang.
+
+- [x] Membaca pengumuman biaya dan mengambil tarif, kategori, serta tanggal berlakunya
+- [x] Meminta seller memeriksa dan membetulkan hasil bacaan AI
+- [x] Mengecek jeda antara tanggal pengumuman dan tanggal berlaku
+- [x] Menghitung untung tiap produk sebelum dan sesudah biaya berubah
+- [x] Membandingkan pilihan: naik harga, jual paket, kurangi promo, atau berhenti jual (kurangi promo masih ditampilkan sebagai belum tersedia)
+- [x] Mengirim usulan ke seller untuk disetujui, diubah, atau ditolak
+- [x] Mengubah harga di toko simulasi setelah disetujui dan mencatat riwayatnya
+- [x] Mengembalikan harga lama, juga dengan persetujuan seller
+- [x] Menampilkan setiap langkah kerja AI
 
 ### Cara kerja
 
@@ -153,8 +155,8 @@ erDiagram
 
 ## Teknologi
 
-- **Frontend:** `[isi]`
-- **Backend:** `[isi]`
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4
+- **Backend:** Next.js Server Actions dan route handler, Zod untuk validasi, jose untuk sesi login; test dengan Vitest dan Playwright
 - **Database:** `[isi: database relasional, misalnya PostgreSQL]`
 - **Model AI:** `[isi: nama model dan penyedianya]`
 - **Deployment:** `[isi]`
@@ -162,7 +164,7 @@ erDiagram
 ## Kebutuhan sistem
 
 - Git
-- `[isi: bahasa pemrograman dan versinya]`
+- Node.js 20.9 atau lebih baru, dengan npm
 - `[isi: database dan versinya]`
 - API key untuk model AI
 
@@ -197,10 +199,12 @@ SESSION_SECRET=
    cp .env.example .env
    ```
 
-3. Pasang dependensi: `[isi perintahnya]`
-4. Buat tabel dan isi data contoh: `[isi perintahnya]`
-5. Jalankan aplikasi: `[isi perintahnya]`
-6. Buka `[isi: alamat lokal]`
+3. Pasang dependensi: `npm install`
+4. Buat tabel dan isi data contoh: `[isi perintahnya]` (selama masih memakai penyimpanan di memori, data contoh dimuat otomatis)
+5. Jalankan aplikasi: `npm run dev`
+6. Buka http://localhost:3000
+
+Perintah lain: `npm test` (unit test), `npm run test:e2e` (Playwright; pertama kali jalankan `npx playwright install chromium`), `npm run typecheck`, `npm run lint`, `npm run build`.
 
 ## Contoh penggunaan
 
@@ -222,14 +226,34 @@ SESSION_SECRET=
 
 Akun ini khusus untuk mencoba aplikasi dan hanya berisi data contoh.
 
-- **Email:** `[isi]`
-- **Kata sandi:** `[isi: jangan pakai kata sandi akun pribadi]`
+- **Email:** `demo@jagamargin.id`
+- **Kata sandi:** `demo12345`
 
 ## Lisensi dan ucapan terima kasih
 
 - **Lisensi:** `[isi: misalnya MIT, samakan dengan berkas LICENSE]`
 - **Library dan lisensinya:** `[isi: nama library, versi, lisensi]`
 - **Data:** toko, produk, penjualan, dan pengumuman contoh di aplikasi ini adalah data buatan. `[isi: sumber kalau memakai data publik]`
+- **Foto produk** (`public/produk/`): dari Wikimedia Commons, dipotong dan diperkecil tanpa perubahan lain. Foto berlisensi CC BY-SA tetap berlisensi sama.
+  - Celana chino: [Chino pants.jpg](https://commons.wikimedia.org/wiki/File:Chino_pants.jpg), Kuha455405, CC BY-SA 3.0
+  - Kaus kaki: [Villased sokid, STM 1998.jpg](https://commons.wikimedia.org/wiki/File:Villased_sokid,_STM_1998.jpg), Linda Helü (pembuat), Toomas Tuul (foto), CC0
+  - Kaos polos katun: [Worn T-shirt white.png](https://commons.wikimedia.org/wiki/File:Worn_T-shirt_white.png), Taylor_49, CC BY-SA 4.0
+  - Kemeja flanel: [Flanell 1.jpg](https://commons.wikimedia.org/wiki/File:Flanell_1.jpg), Ryj, CC BY-SA 3.0
+  - Topi kanvas: [Baseball cap.jpg](https://commons.wikimedia.org/wiki/File:Baseball_cap.jpg), TexasRebel, Public domain
+  - Botol minum: [Multiple reusable water bottles.jpg](https://commons.wikimedia.org/wiki/File:Multiple_reusable_water_bottles.jpg), Worlds Direction, CC0
+  - Kotak makan: [Lunchbox 02.jpg](https://commons.wikimedia.org/wiki/File:Lunchbox_02.jpg), Jeuwre, CC BY-SA 4.0
+  - Lap microfiber: [Texture of blue cleaning cloth.JPG](https://commons.wikimedia.org/wiki/File:Texture_of_blue_cleaning_cloth.JPG), Philippe Alès, CC BY-SA 3.0
+  - Gantungan baju: [Wood clothes hanger.png](https://commons.wikimedia.org/wiki/File:Wood_clothes_hanger.png), RL0919, CC BY-SA 4.0
+  - Keset kaki: [Broken doormat 1.jpg](https://commons.wikimedia.org/wiki/File:Broken_doormat_1.jpg), Javier Perez Montes, CC BY-SA 4.0
+  - Sabun cuci muka: [Soap in blue dish.JPG](https://commons.wikimedia.org/wiki/File:Soap_in_blue_dish.JPG), TheLewisRepublic, Public domain
+  - Pelembap bibir: [Lip balm.jpg](https://commons.wikimedia.org/wiki/File:Lip_balm.jpg), Helar Lukats, CC BY-SA 4.0
+  - Sisir kayu: [Comb for hair.jpg](https://commons.wikimedia.org/wiki/File:Comb_for_hair.jpg), MrBeastRapper, CC BY-SA 4.0
+  - Kapas wajah: [Watte Pad.jpg](https://commons.wikimedia.org/wiki/File:Watte_Pad.jpg), joho345, CC BY-SA 3.0
+  - Buku catatan A5: [Spiralbinderücken -- 2022 -- 9722.jpg](https://commons.wikimedia.org/wiki/File:Spiralbinder%C3%BCcken_--_2022_--_9722.jpg), Dietmar Rabich, CC BY-SA 4.0
+  - Pulpen gel: [Sakura Gelly Roll 08 Pens.jpg](https://commons.wikimedia.org/wiki/File:Sakura_Gelly_Roll_08_Pens.jpg), TylerDignam, CC BY 4.0
+  - Stabilo kuning: [Yellow Highlighter (50468951487).jpg](https://commons.wikimedia.org/wiki/File:Yellow_Highlighter_(50468951487).jpg), Free Images, CC BY 2.0
+  - Penggaris 30 cm: [Measurement unit.jpg](https://commons.wikimedia.org/wiki/File:Measurement_unit.jpg), Gowolves109, Public domain
+  - Map plastik: [Schnellhefter Kunststoff.jpg](https://commons.wikimedia.org/wiki/File:Schnellhefter_Kunststoff.jpg), Rico Heil (silmaril), CC BY-SA 3.0
 - **Alat bantu AI:** `[isi: nama alat dan dipakai untuk bagian apa]`
 
 Terima kasih kepada GDGoC IPB selaku penyelenggara Tech League 2026.
