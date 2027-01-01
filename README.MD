@@ -17,7 +17,7 @@ JagaMargin membantu seller kecil di marketplace supaya tidak jualan rugi saat bi
 
 Centang fitur yang sudah berjalan di aplikasi, bukan yang baru direncanakan.
 
-Saat ini AI dan database masih diganti AI palsu dan penyimpanan di memori, lewat kontrak di `docs/kontrak-ai.md` dan `docs/kontrak-data.md`. Data kembali ke contoh awal setiap server dijalankan ulang.
+AI memakai Gemini kalau `AI_API_KEY` diisi, dan AI palsu kalau kosong. Database masih diganti penyimpanan di memori, jadi data kembali ke contoh awal setiap server dijalankan ulang.
 
 - [x] Membaca pengumuman biaya dan mengambil tarif, kategori, serta tanggal berlakunya
 - [x] Meminta seller memeriksa dan membetulkan hasil bacaan AI
@@ -158,13 +158,13 @@ erDiagram
 - **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4
 - **Backend:** Next.js Server Actions dan route handler, Zod untuk validasi, jose untuk sesi login; test dengan Vitest dan Playwright
 - **Database:** `[isi: database relasional, misalnya PostgreSQL]`
-- **Model AI:** `[isi: nama model dan penyedianya]`
+- **Model AI:** Google Gemini (3.8 Flash, dengan cadangan 3.6 Flash dan 3.5 Flash-Lite)
 - **Deployment:** `[isi]`
 
 ## Kebutuhan sistem
 
 - Git
-- Node.js 20.9 atau lebih baru, dengan npm
+- Node.js 22 atau lebih baru, dengan npm
 - `[isi: database dan versinya]`
 - API key untuk model AI
 
