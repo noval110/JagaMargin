@@ -1,14 +1,11 @@
+import { buatAIAsli } from "./asli";
 import type { AI } from "./contract";
 import { buatAIPalsu } from "./palsu";
 
 let ai: AI | undefined;
 
-/**
- * AI yang dipakai backend. Saat ini selalu AI palsu karena AI asli belum ada.
- * Tim AI: kalau process.env.AI_API_KEY terisi, kembalikan implementasi asli di sini.
- * Lihat docs/kontrak-ai.md.
- */
+/** AI yang dipakai backend: Gemini kalau AI_API_KEY terisi, AI palsu kalau kosong. */
 export function getAI(): AI {
-  ai ??= buatAIPalsu();
+  ai ??= process.env.AI_API_KEY ? buatAIAsli() : buatAIPalsu();
   return ai;
 }
